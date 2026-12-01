@@ -98,7 +98,7 @@ Agents' written remarks, listing photos and virtual tours are creative work owne
 - **`search` and `get` leave it out of printed results.** Fields such as `PublicRemarks`, `PrivateRemarks`, `Media`, `MediaURL` and `VirtualTourURL*` are dropped, and the output names them under `protected_fields_omitted`. Facts such as price, dates, beds and size are unaffected.
 - **Pass `--include-protected` only when the user asks** in this conversation to see that content here, e.g. "what does the description say?". Otherwise, offer `details` so they can read it in their browser.
 - **Don't read protected fields from saved files.** Files saved with `--output` keep every field. Use `--select` so they contain only what's needed. When a script analyzes a saved file, print only facts (prices, dates, counts), never remarks or media or tour links.
-- **Don't open the pages that `photos`, `details`, `comps`, `compare` and `mls-report` build** (under `~/.cache/mls/`) with Read, Grep or shell commands. They're for the user's browser. Report the path and counts the command printed. The plugin's guard hook blocks reading those folders.
+- **Don't open the pages that `photos`, `details`, `comps`, `compare` and `mls-report` build** (under `~/.cache/reso_plugin/`) with Read, Grep or shell commands. They're for the user's browser. Report the path and counts the command printed. The plugin's guard hook blocks reading those folders.
 - **Don't look at, download or describe photos** unless the user asks.
 - **For comparison reports,** summarize differences by field name and count. Don't quote remarks from them.
 

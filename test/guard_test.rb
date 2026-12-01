@@ -8,17 +8,24 @@ class GuardTest < Minitest::Test
   def setup
     super
     @home = File.join(@tmpdir, "home")
-    @config_dir = File.join(@home, ".config", "reso_cli")
-    @cache = File.join(@home, ".cache", "mls")
-    FileUtils.mkdir_p([@config_dir, File.join(@cache, "details"), File.join(@cache, "photos")])
+    # The plugin's own folders, and reso_cli's (which the plugin copies from on first use)
+    @config_dir = File.join(@home, ".config", "reso_plugin")
+    @cache = File.join(@home, ".cache", "reso_plugin")
+    @reso_cli_config = File.join(@home, ".config", "reso_cli")
+    @reso_cli_cache = File.join(@home, ".cache", "mls")
+    FileUtils.mkdir_p([@config_dir, @reso_cli_config, File.join(@cache, "details"), File.join(@cache, "photos"),
+                       File.join(@reso_cli_cache, "details")])
     File.write(File.join(@config_dir, "mls.yml"), "secret")
+    File.write(File.join(@reso_cli_config, "mls.yml"), "secret")
     @project = File.join(@tmpdir, "project")
     FileUtils.mkdir_p(@project)
   end
 
   def guard(tool, input, env: {})
     event = { "hook_event_name" => "PreToolUse", "tool_name" => tool, "tool_input" => input, "cwd" => @project }
-    vars = { "HOME" => @home, "RESO_CLI_CONFIG" => nil, "XDG_CONFIG_HOME" => nil, "RESO_CLI_CACHE_DIR" => nil }.merge(env)
+    vars = { "HOME" => @home, "XDG_CONFIG_HOME" => nil, "XDG_CACHE_HOME" => nil }
+    %w[RESO_CLI_CONFIG RESO_PLUGIN_CONFIG RESO_CLI_CACHE_DIR RESO_PLUGIN_CACHE_DIR RESO_PLUGIN_IMPORT_FROM].each { |k| vars[k] = nil }
+    vars = vars.merge(env)
     out, err, status = Open3.capture3(vars, File.join(APP_ROOT, "hooks", "guard"), stdin_data: JSON.generate(event))
     assert status.success?, err
     out.strip.empty? ? nil : JSON.parse(out).dig("hookSpecificOutput")
@@ -38,15 +45,23 @@ class GuardTest < Minitest::Test
 
   def test_denies_reading_or_changing_the_config
     assert_denied "Read", { "file_path" => File.join(@config_dir, "mls.yml") }
-    assert_denied "Read", { "file_path" => "~/.config/reso_cli/mls.yml" }
+    assert_denied "Read", { "file_path" => "~/.config/reso_plugin/mls.yml" }
     assert_denied "Edit", { "file_path" => File.join(@config_dir, "mls.yml") }
     assert_denied "Write", { "file_path" => File.join(@config_dir, "tokens", "x.json") }
     assert_denied "Grep", { "pattern" => "token", "path" => @config_dir }
     assert_denied "Glob", { "pattern" => "~/.config/reso_cli/**" }
   end
 
+  def test_also_guards_reso_clis_folders
+    assert_denied "Read", { "file_path" => "~/.config/reso_cli/mls.yml" }
+    assert_denied "Grep", { "pattern" => "secret", "path" => @reso_cli_config }
+    assert_denied "Bash", { "command" => "cat ~/.config/reso_cli/mls.yml" }
+    assert_denied "Read", { "file_path" => File.join(@reso_cli_cache, "details", "OC1.html") }, /browser/
+    assert_denied "Bash", { "command" => "head ~/.cache/mls/details/OC1.html" }, /browser/
+  end
+
   def test_follows_relative_paths_and_symlinks
-    assert_denied "Read", { "file_path" => "../home/.config/reso_cli/mls.yml" }
+    assert_denied "Read", { "file_path" => "../home/.config/reso_plugin/mls.yml" }
     link = File.join(@project, "sneaky")
     File.symlink(@config_dir, link)
     assert_denied "Read", { "file_path" => File.join(link, "mls.yml") }
@@ -55,7 +70,7 @@ class GuardTest < Minitest::Test
   def test_respects_a_custom_config_location
     custom = File.join(@tmpdir, "elsewhere", "my.yml")
     FileUtils.mkdir_p(File.dirname(custom))
-    assert_denied "Read", { "file_path" => custom }, env: { "RESO_CLI_CONFIG" => custom }
+    assert_denied "Read", { "file_path" => custom }, env: { "RESO_PLUGIN_CONFIG" => custom }
   end
 
   def test_denies_reading_browser_pages
@@ -74,19 +89,19 @@ class GuardTest < Minitest::Test
   end
 
   def test_denies_shell_commands_that_reach_into_protected_folders
-    assert_denied "Bash", { "command" => "cat ~/.config/reso_cli/mls.yml" }
-    assert_denied "Bash", { "command" => "grep token $HOME/.config/reso_cli/mls.yml" }
-    assert_denied "Bash", { "command" => "cd ~ && cat .config/reso_cli/mls.yml" }
+    assert_denied "Bash", { "command" => "cat ~/.config/reso_plugin/mls.yml" }
+    assert_denied "Bash", { "command" => "grep token $HOME/.config/reso_plugin/tokens/x.json" }
+    assert_denied "Bash", { "command" => "cd ~ && cat .config/reso_plugin/mls.yml" }
     assert_denied "Bash", { "command" => "head -50 #{File.join(@cache, 'details', 'OC1.html')}" }, /browser/
-    assert_denied "Bash", { "command" => "sed -n 1,5p ~/.cache/mls/comps/x.html" }, /browser/
+    assert_denied "Bash", { "command" => "sed -n 1,5p ~/.cache/reso_plugin/comps/x.html" }, /browser/
   end
 
   def test_allows_the_cli_and_opening_pages_in_the_browser
     assert_allowed "Bash", { "command" => "mls search Property --eq City=Irvine --top 5" }
     assert_allowed "Bash", { "command" => "mls details OC26210043" }
-    assert_allowed "Bash", { "command" => "open ~/.cache/mls/details/OC1.html" }
-    assert_allowed "Bash", { "command" => "ls ~/.cache/mls" }
-    assert_denied "Bash", { "command" => "open ~/.cache/mls/details/OC1.html; cat ~/.cache/mls/details/OC1.html" }, /browser/
+    assert_allowed "Bash", { "command" => "open ~/.cache/reso_plugin/details/OC1.html" }
+    assert_allowed "Bash", { "command" => "ls ~/.cache/reso_plugin" }
+    assert_denied "Bash", { "command" => "open ~/.cache/reso_plugin/details/OC1.html; cat ~/.cache/reso_plugin/details/OC1.html" }, /browser/
   end
 
   def test_ignores_other_tools_and_bad_input

@@ -44,7 +44,7 @@ class PluginUpdateTest < Minitest::Test
   def update(claude: @claude)
     env = {
       "RESO_CLI_CONFIG" => @config_path,
-      "RESO_CLI_LEGACY_CONFIG" => File.join(@tmpdir, "legacy-mls.yml"),
+      "RESO_PLUGIN_IMPORT_FROM" => File.join(@tmpdir, "reso_cli-config"),
       "RESO_CLI_CACHE_DIR" => File.join(@tmpdir, "cache"),
       "RESO_CLI_CHROME" => File.join(@tmpdir, "no-chrome"),
       "RESO_CLI_CLAUDE" => claude,

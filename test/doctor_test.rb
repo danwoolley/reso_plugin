@@ -8,7 +8,7 @@ class DoctorTest < Minitest::Test
   def doctor(*args, env: {})
     env = {
       "RESO_CLI_CONFIG" => @config_path,
-      "RESO_CLI_LEGACY_CONFIG" => File.join(@tmpdir, "legacy-mls.yml"),
+      "RESO_PLUGIN_IMPORT_FROM" => File.join(@tmpdir, "reso_cli-config"),
       "RESO_CLI_PWD" => @tmpdir,
       "RESO_CLI_CACHE_DIR" => File.join(@tmpdir, "cache"),
       "RESO_CLI_CHROME" => File.join(@tmpdir, "no-chrome"),
@@ -88,13 +88,15 @@ class DoctorTest < Minitest::Test
     assert_match(/✗ Cache folder: can't write to #{Regexp.escape(blocker)}/, result.stdout)
   end
 
-  def test_old_in_repo_config_is_pointed_out
-    legacy = File.join(@tmpdir, "legacy-mls.yml")
-    File.write(legacy, { "endpoint" => "https://x/odata" }.to_yaml)
+  def test_points_out_reso_cli_connections_to_copy
+    source = File.join(@tmpdir, "reso_cli-config")
+    FileUtils.mkdir_p(source)
+    File.write(File.join(source, "mls.yml"), { "mls" => { "X" => { "endpoint" => "https://x/odata" } } }.to_yaml)
 
     result = doctor("--offline")
-    assert_match(/! MLS connections: found an old config at #{Regexp.escape(legacy)}/, result.stdout)
-    assert File.exist?(legacy), "doctor doesn't move it; it only says how"
+    assert_match(/! MLS connections: none yet, but reso_cli has some at #{Regexp.escape(File.join(source, 'mls.yml'))}/, result.stdout)
+    assert_match(/→ mls list   \(copies them to /, result.stdout)
+    refute File.exist?(@config_path), "doctor doesn't copy them; it only says how"
   end
 
   def test_tests_each_connection_unless_offline

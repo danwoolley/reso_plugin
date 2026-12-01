@@ -9,7 +9,7 @@ APP_ROOT = File.expand_path("..", __dir__)
 FIXTURES = File.join(__dir__, "fixtures")
 
 # Never touch the user's real config, metadata cache, or a real in-repo config/mls.yml
-ENV["RESO_CLI_LEGACY_CONFIG"] = File.join(Dir.tmpdir, "reso_cli-test-no-legacy-#{Process.pid}.yml")
+ENV["RESO_PLUGIN_IMPORT_FROM"] = File.join(Dir.tmpdir, "reso_plugin-test-no-reso_cli-#{Process.pid}")
 ENV["RESO_CLI_CACHE_DIR"] = File.join(Dir.tmpdir, "reso_cli-test-cache-#{Process.pid}")
 ENV["RESO_CLI_NO_OPEN"] = "1" # never open a browser from tests
 
@@ -36,7 +36,7 @@ module CliHelper
   def cli(*args, env: {})
     env = {
       "RESO_CLI_CONFIG" => @config_path,
-      "RESO_CLI_LEGACY_CONFIG" => File.join(@tmpdir, "legacy-mls.yml"),
+      "RESO_PLUGIN_IMPORT_FROM" => File.join(@tmpdir, "reso_cli-config"),
       "RESO_CLI_PWD" => @tmpdir,
       "RESO_CLI_CACHE_DIR" => File.join(@tmpdir, "cache"),
       "RESO_CLI_NO_OPEN" => "1"

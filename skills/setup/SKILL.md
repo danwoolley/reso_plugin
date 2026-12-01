@@ -6,7 +6,9 @@ allowed-tools: Bash(mls help), Bash(mls setup), Bash(mls doctor), Bash(mls docto
 
 # MLS Setup Skill
 
-Each run adds **one MLS connection** to the MLS plugin and makes it the active one. Connections are saved by `mls add` in `~/.config/reso_cli/mls.yml` (shared with reso_cli, the command-line version, if the user has it), outside the plugin folder, with private file permissions.
+Each run adds **one MLS connection** to the MLS plugin and makes it the active one. Connections are saved by `mls add` in `~/.config/reso_plugin/mls.yml`, outside the plugin folder, with private file permissions.
+
+If the user already used reso_cli (the command-line version this plugin replaces), the first `mls` command copies its connections over and says so on stderr (`Copied your MLS connections from reso_cli …`). `mls doctor` mentions it beforehand. In that case check `mls list` before asking for anything: their MLSs may already be here, and Step 1 will show them. Tell the user their connections were copied, and that from now on the plugin's copy is separate from reso_cli's.
 
 The person may not be technical. Keep it friendly: ask one short question at a time, accept answers in whatever form they come (a pasted email from the MLS is fine), and never ask them to edit YAML or files.
 

@@ -1,5 +1,5 @@
-# Example MLS config, shared by the MLS plugin and reso_cli. Your real config lives OUTSIDE the plugin:
-#   ~/.config/reso_cli/mls.yml   (or the path in $RESO_CLI_CONFIG)
+# Example MLS config for the MLS plugin (the same format reso_cli uses). Your real config lives OUTSIDE the plugin:
+#   ~/.config/reso_plugin/mls.yml   (or the path in $RESO_PLUGIN_CONFIG)
 #
 # You normally never edit it by hand: /mls:setup in Claude Code, or
 # `mls add`, creates and updates it. This file only documents the format.

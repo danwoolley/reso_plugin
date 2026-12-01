@@ -16,7 +16,7 @@ Run `mls update`. When the plugin was installed from its marketplace (the usual 
 2. Prints `Updated the MLS plugin from <OLD> to <NEW>.` followed by **What's new**: the CHANGELOG sections for every version since the old one. Or it says the plugin is **already up to date**.
 3. Installs any new Ruby gems the new version needs, then runs `mls doctor --offline` from the new version.
 
-MLS connections live in `~/.config/reso_cli`, outside the plugin, so updating never touches them.
+MLS connections live in `~/.config/reso_plugin`, outside the plugin, so updating never touches them.
 
 If it says **already up to date**, tell the person that, mention any ✗ lines from the doctor output, and stop.
 

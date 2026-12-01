@@ -54,7 +54,7 @@ module ResoCli
     [cleaned, omitted.uniq.sort]
   end
   CONFIG_HEADER      = <<~YAML
-    # reso_cli MLS connections. Contains credentials: don't commit or share this file.
+    # MLS plugin connections. Contains credentials: don't commit or share this file.
     # Managed by `mls add / use / remove` (or /mls:setup and /mls:use in Claude Code).
   YAML
 
@@ -162,7 +162,7 @@ module ResoCli
 
     # -- Config storage --
     #
-    # MLS connections live outside the repo (so credentials can't be committed); see
+    # MLS connections live outside the plugin (so updates never touch them); see
     # ResoCli.resolve_config_path for where.
     # Format: { "active" => NAME, "mls" => { NAME => { "endpoint" => ..., "authentication" => {...} } } }
 
@@ -183,7 +183,7 @@ module ResoCli
     # Parsed config file; a missing or empty file means "no MLSs yet"
     def config_file
       @config_file ||= begin
-        migrate_legacy_config
+        import_reso_cli_config
         data = File.exist?(config_path) ? (YAML.load_file(config_path) || {}) : {}
         abort "Invalid config in #{config_path}: expected a mapping" unless data.is_a?(Hash)
         data["mls"] ||= {}
@@ -203,24 +203,13 @@ module ResoCli
       @config = nil
     end
 
-    # Move a config from the old in-repo location (config/mls.yml) to config_path.
-    # Handles both the multi-MLS format and the original single-MLS format.
-    def migrate_legacy_config
-      return if File.exist?(config_path) || !File.exist?(LEGACY_CONFIG_PATH)
+    # On first use, copy reso_cli's MLS connections (see ResoCli.copy_reso_cli_config)
+    def import_reso_cli_config
+      from = ResoCli.copy_reso_cli_config(config_path)
+      return unless from
 
-      legacy = YAML.load_file(LEGACY_CONFIG_PATH)
-      return unless legacy.is_a?(Hash) && !legacy.empty?
-
-      data = if legacy["mls"].is_a?(Hash)
-               legacy
-             elsif legacy["endpoint"]
-               { "active" => "default", "mls" => { "default" => legacy } }
-             end
-      return unless data
-
-      save_config(data)
-      warn "Moved your MLS config from #{LEGACY_CONFIG_PATH} to #{config_path}.\n" \
-           "You can delete #{LEGACY_CONFIG_PATH}; it's no longer used and contains credentials."
+      warn "Copied your MLS connections from reso_cli (#{from}) to #{File.dirname(config_path)}.\n" \
+           "The MLS plugin keeps its own copy from now on: changes here don't affect reso_cli, or the other way round."
     end
 
     def mls_entries(require_any: true)
@@ -1962,7 +1951,7 @@ module ResoCli
           --select FIELD1,FIELD2        Fields to return
           --output FILE                 Save the record to FILE (.csv or JSON)
 
-        Config: ~/.config/reso_cli/mls.yml (override with RESO_CLI_CONFIG)
+        Config: ~/.config/reso_plugin/mls.yml (override with RESO_PLUGIN_CONFIG)
 
         Examples:
           mls resources

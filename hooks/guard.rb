@@ -1,10 +1,11 @@
 # PreToolUse hook: keep Claude away from two kinds of files reso_cli keeps on this computer.
 #
-# 1. The MLS config folder (~/.config/reso_cli), which holds credentials and saved access tokens.
-#    Claude must only manage connections through the CLI, which never prints secrets.
-# 2. The pages reso_cli builds for the user's browser (~/.cache/mls/details, photos, comps,
-#    compare and mls-reports). They hold listing remarks and photo links, which MLS licenses
-#    keep out of the AI conversation.
+# 1. The MLS config folders, which hold credentials and saved access tokens: the plugin's own
+#    (~/.config/reso_plugin) and reso_cli's (~/.config/reso_cli), which the plugin copies on first
+#    use. Claude must only manage connections through the CLI, which never prints secrets.
+# 2. The pages built for the user's browser (details, photos, comps, compare and mls-reports
+#    under ~/.cache/reso_plugin, and under reso_cli's ~/.cache/mls). They hold listing remarks
+#    and photo links, which MLS licenses keep out of the AI conversation.
 #
 # reso_cli's project settings denied these with permission rules; a plugin can't ship those, so
 # this hook does the same job. It reads the tool call as JSON on stdin and prints a "deny"
@@ -20,22 +21,36 @@ module ResoGuard
 
   module_function
 
-  def config_dir
-    path = ENV["RESO_CLI_CONFIG"].to_s
-    return File.dirname(File.expand_path(path)) unless path.empty?
-
-    base = ENV["XDG_CONFIG_HOME"].to_s.empty? ? "~/.config" : ENV["XDG_CONFIG_HOME"]
-    File.expand_path(File.join(base, "reso_cli"))
+  def env_value(*names)
+    names.map { |n| ENV[n].to_s }.find { |v| !v.empty? }
   end
 
-  def cache_dir
-    dir = ENV["RESO_CLI_CACHE_DIR"].to_s
-    File.expand_path(dir.empty? ? "~/.cache/mls" : dir)
+  # The plugin's config folder, and reso_cli's
+  def config_dirs
+    base = env_value("XDG_CONFIG_HOME") || "~/.config"
+    override = env_value("RESO_PLUGIN_CONFIG", "RESO_CLI_CONFIG")
+    plugin = override ? File.dirname(File.expand_path(override)) : File.expand_path(File.join(base, "reso_plugin"))
+    reso_cli = File.expand_path(env_value("RESO_PLUGIN_IMPORT_FROM") || File.join(base, "reso_cli"))
+    [plugin, reso_cli].uniq
+  end
+
+  # The plugin's cache folder, and reso_cli's
+  def cache_dirs
+    base = env_value("XDG_CACHE_HOME") || "~/.cache"
+    plugin = File.expand_path(env_value("RESO_PLUGIN_CACHE_DIR", "RESO_CLI_CACHE_DIR") || File.join(base, "reso_plugin"))
+    [plugin, File.expand_path(File.join(base, "mls"))].uniq
   end
 
   # [folder, why] for each protected folder
   def protected_dirs
-    [[config_dir, :config]] + PAGE_DIRS.map { |d| [File.join(cache_dir, d), :pages] }
+    config_dirs.map { |d| [d, :config] } +
+      cache_dirs.flat_map { |c| PAGE_DIRS.map { |d| [File.join(c, d), :pages] } }
+  end
+
+  # The ways a shell command might spell a folder
+  def spellings(dir)
+    home = File.expand_path("~")
+    [dir, dir.sub(home, "~"), dir.sub(home, "$HOME"), dir.sub(home, "${HOME}")].uniq
   end
 
   # The real absolute path, following symlinks as far as the path exists
@@ -109,7 +124,7 @@ module ResoGuard
   # and Glob skip hidden folders such as ~/.config and ~/.cache unless asked)
   def recursive_reach?(input)
     text = [input["pattern"], input["glob"]].compact.join(" ")
-    text.include?("reso_cli") || text.include?(".config") || text.include?(".cache") ||
+    text.include?("reso_cli") || text.include?("reso_plugin") || text.include?(".config") || text.include?(".cache") ||
       PAGE_DIRS.any? { |d| text.include?(d) }
   end
 
@@ -119,18 +134,14 @@ module ResoGuard
     # Opening a page in the user's own browser shares nothing with Claude
     return nil if cmd =~ /\A\s*(open|xdg-open)\s/ && cmd !~ /[;&|`$<>]/
 
-    home = File.expand_path("~")
-    config = config_dir
-    config_patterns = [config, config.sub(home, "~"), config.sub(home, "$HOME"), config.sub(home, "${HOME}")].uniq
-    config_patterns << ".config/reso_cli"
-    return :config if config_patterns.any? { |p| cmd.include?(p) } || cmd.include?("reso_cli/mls.yml")
+    config_patterns = config_dirs.flat_map { |d| spellings(d) } +
+                      %w[.config/reso_cli .config/reso_plugin reso_cli/mls.yml reso_plugin/mls.yml]
+    return :config if config_patterns.any? { |p| cmd.include?(p) }
 
-    cache = cache_dir
-    PAGE_DIRS.each do |d|
-      dir = File.join(cache, d)
-      patterns = [dir, dir.sub(home, "~"), dir.sub(home, "$HOME"), dir.sub(home, "${HOME}"), ".cache/mls/#{d}"].uniq
-      return :pages if patterns.any? { |p| cmd.include?(p) }
-    end
+    page_patterns = cache_dirs.product(PAGE_DIRS).flat_map { |c, d| spellings(File.join(c, d)) } +
+                    PAGE_DIRS.flat_map { |d| [".cache/mls/#{d}", ".cache/reso_plugin/#{d}"] }
+    return :pages if page_patterns.any? { |p| cmd.include?(p) }
+
     nil
   end
 

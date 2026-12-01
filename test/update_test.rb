@@ -32,7 +32,7 @@ class UpdateTest < Minitest::Test
       "GIT_AUTHOR_NAME" => "Test", "GIT_AUTHOR_EMAIL" => "test@example.com",
       "GIT_COMMITTER_NAME" => "Test", "GIT_COMMITTER_EMAIL" => "test@example.com",
       "RESO_CLI_CONFIG" => @config_path,
-      "RESO_CLI_LEGACY_CONFIG" => File.join(@tmpdir, "legacy-mls.yml"),
+      "RESO_PLUGIN_IMPORT_FROM" => File.join(@tmpdir, "reso_cli-config"),
       "RESO_CLI_CACHE_DIR" => File.join(@tmpdir, "cache"),
       "RESO_CLI_CHROME" => File.join(@tmpdir, "no-chrome"),
       "RESO_PLUGIN_DATA" => File.join(@tmpdir, "plugin-data"),

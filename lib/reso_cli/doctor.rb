@@ -107,9 +107,9 @@ module ResoCli
     def config_check
       path = ResoCli.resolve_config_path
       unless File.exist?(path)
-        if File.exist?(LEGACY_CONFIG_PATH)
-          return [Check.new(:warn, "MLS connections", "found an old config at #{LEGACY_CONFIG_PATH}",
-                            ["mls list   (moves it to #{path})"]), nil]
+        if (from = ResoCli.reso_cli_config)
+          return [Check.new(:warn, "MLS connections", "none yet, but reso_cli has some at #{from}",
+                            ["mls list   (copies them to #{File.dirname(path)})"]), nil]
         end
         return [Check.new(:warn, "MLS connections", "none yet", [SETUP_HINT]), []]
       end
@@ -170,7 +170,7 @@ module ResoCli
         Check.new(:ok, "Cache folder", dir)
       else
         Check.new(:fail, "Cache folder", "can't write to #{existing}",
-                  ["Make sure your user account owns #{existing}, or set RESO_CLI_CACHE_DIR to another folder"])
+                  ["Make sure your user account owns #{existing}, or set RESO_PLUGIN_CACHE_DIR to another folder"])
       end
     end
 

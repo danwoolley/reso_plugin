@@ -2,7 +2,7 @@
 
 Ask Claude about MLS listings in plain English, through your own RESO Web API connections. Connect to as many MLS servers as you like and switch between them. You can open a listing's photos or a full portal-style details page, see comparable sales, compare feeds, and save results to a spreadsheet (CSV) or JSON file.
 
-It's a [Claude Code](https://claude.com/claude-code) plugin: install it once, and it works in every Claude Code session, in any folder. It's the plugin version of [reso_cli](https://github.com/danwoolley/reso_cli), with the same features, and the two can share your MLS connections.
+It's a [Claude Code](https://claude.com/claude-code) plugin: install it once, and it works in every Claude Code session, in any folder. It's the plugin version of [reso_cli](https://github.com/danwoolley/reso_cli), with the same features. If you use reso_cli, the plugin copies your MLS connections from it the first time it runs. reso_cli is being phased out in favor of this plugin.
 
 Everything runs on your own computer. Listing data comes straight from your MLS to you, with no server in between. Your MLS credentials and the listings' copyrighted remarks, photos and virtual tours are never sent to Claude. Claude works only with the facts it needs, such as prices, dates and sizes, and full listing pages open in your own browser.
 
@@ -136,7 +136,9 @@ Your MLS connections are stored outside the plugin, so updating never touches th
 
 ## Coming from reso_cli
 
-The plugin and [reso_cli](https://github.com/danwoolley/reso_cli) share the same MLS connections (`~/.config/reso_cli`), metadata cache and saved pages (`~/.cache/mls`), so MLSs you set up in reso_cli work in the plugin straight away, and vice versa. Settings such as debug mode are shared too.
+The plugin replaces [reso_cli](https://github.com/danwoolley/reso_cli), which will be deprecated: new features land here.
+
+**Your MLS connections come with you.** The first time the plugin runs and finds no connections of its own, it copies reso_cli's from `~/.config/reso_cli` into its own folder, `~/.config/reso_plugin`: every MLS, its standing filters, saved sign-ins, and settings such as debug mode and your Google Drive folder. The files stay private to your user account, and reso_cli's are left untouched. From then on the two are independent: an MLS you add, change or remove in one doesn't affect the other. The plugin keeps its own cache, too (`~/.cache/reso_plugin`), and downloads each MLS's metadata again the first time it's used.
 
 What's different:
 
@@ -145,7 +147,7 @@ What's different:
 - **The command is `mls`, not `./reso_cli`:** for example `mls search Property --eq City=Irvine`. `mls list` lists your MLSs (`mls mls` works too).
 - **Feedback** stars and comments go to this repo.
 
-You can keep both installed. To avoid having two sets of MLS skills in sessions started in your reso_cli folder, turn the plugin off there by adding this to `~/reso_cli/.claude/settings.local.json`:
+You can keep both installed while you switch over. To avoid having two sets of MLS skills in sessions started in your reso_cli folder, turn the plugin off there by adding this to `~/reso_cli/.claude/settings.local.json`:
 
 ```json
 { "enabledPlugins": { "mls@reso-plugin": false } }
@@ -163,7 +165,7 @@ From a terminal: `mls feedback star`, `mls feedback comment "Working with CRMLS"
 
 ## Where your credentials are stored
 
-MLS connections are saved in **`~/.config/reso_cli/mls.yml`**. That's in your home folder, outside the plugin, so they stay put when the plugin updates or is reinstalled. The file can only be read by your user account. To keep it somewhere else, set `RESO_CLI_CONFIG=/path/to/mls.yml`.
+MLS connections are saved in **`~/.config/reso_plugin/mls.yml`** (or under `$XDG_CONFIG_HOME` if you've set it). That's in your home folder, outside the plugin, so they stay put when the plugin updates or is reinstalled. The file can only be read by your user account. To keep it somewhere else, set `RESO_PLUGIN_CONFIG=/path/to/mls.yml`.
 
 You don't need to edit this file. If you want to see its format, look at [`config/mls.yml.example`](config/mls.yml.example).
 
@@ -172,7 +174,7 @@ For MLSs that sign in with a client ID and secret, the plugin also saves the tem
 A few things to know:
 
 - **Pasted credentials become part of your Claude conversation.** That's normally fine for MLS API keys. If you'd rather keep a secret out of the chat, use a Postman collection, or run `mls add` yourself in a terminal (see below).
-- Claude never prints saved secrets, and the plugin's guard hook stops Claude from reading the config folder, with its file tools or with shell commands.
+- Claude never prints saved secrets, and the plugin's guard hook stops Claude from reading the config folder (or reso_cli's), with its file tools or with shell commands.
 - **Bearer tokens often expire** (sometimes daily). When a token contains its expiry date, as most do, `/mls:use list` (or `mls list`) shows when it expires. To replace an expired token, run `/mls:setup` again with a fresh one and choose to replace the existing entry. OAuth2 client credentials renew automatically.
 - **Check all your MLSs at once** by asking Claude "are all my MLSs working?" (or running `mls test --all`). You get one line per MLS, showing whether it works and, if not, why: credentials rejected, token expired, or can't connect.
 
@@ -216,7 +218,7 @@ mls filter test                           # re-check them all against the live f
 
 ## Uninstalling
 
-Type `/plugin`, open **Installed**, choose **mls** and uninstall it (or run `claude plugin uninstall mls@reso-plugin`). That removes the plugin and its installed gems. Your MLS connections in `~/.config/reso_cli` and the cache in `~/.cache/mls` are kept, since reso_cli may use them too. Delete those folders yourself if you no longer want them.
+Type `/plugin`, open **Installed**, choose **mls** and uninstall it (or run `claude plugin uninstall mls@reso-plugin`). That removes the plugin and its installed gems. Your MLS connections in `~/.config/reso_plugin` and the cache in `~/.cache/reso_plugin` are kept, in case you reinstall. Delete those folders yourself if you no longer want them.
 
 
 ## How it's built
@@ -226,7 +228,7 @@ Type `/plugin`, open **Installed**, choose **mls** and uninstall it (or run `cla
 | `bin/mls` | The command Claude runs. Claude Code puts the plugin's `bin/` folder on the PATH of Claude's Bash tool. It finds a suitable Ruby (including Homebrew's on macOS) and runs reso_cli's code with the plugin's gems. |
 | `skills/` | `search` (when and how to query, query strategy, and the RESO field reference), `setup`, `use`, `debug` and `update`. |
 | `hooks/session-start` | When a session starts, installs the Ruby gems if they're missing (into the plugin's data folder, which survives updates) and points `mls` at them. |
-| `hooks/guard` | Before each file or shell tool call, blocks reading the MLS config folder and the pages built for your browser. reso_cli used project permission rules for this; a plugin can't ship those, so a hook does the job. |
+| `hooks/guard` | Before each file or shell tool call, blocks reading the MLS config folders (the plugin's and reso_cli's) and the pages built for your browser. reso_cli used project permission rules for this; a plugin can't ship those, so a hook does the job. |
 | `lib/`, `libexec/` | reso_cli's code. RESO Web API access comes from the [reso_transport](https://github.com/danwoolley/reso_transport) gem, which reso_cli uses too. |
 
 
@@ -252,7 +254,7 @@ show me the photos of that listing
 show me pictures of 85 Sedgewick in Irvine
 ```
 
-Claude opens a slideshow of every photo, in order, in your browser. The page has the address, price, beds/baths and MLS number at the top, previous/next arrows (the arrow keys work too) and a strip of thumbnails. The page is saved on your computer (under `~/.cache/mls/photos/`) and isn't published anywhere.
+Claude opens a slideshow of every photo, in order, in your browser. The page has the address, price, beds/baths and MLS number at the top, previous/next arrows (the arrow keys work too) and a strip of thumbnails. The page is saved on your computer (under `~/.cache/reso_plugin/photos/`) and isn't published anywhere.
 
 Some MLSs issue photo links that expire after about an hour (CRMLS through Trestle does). If the photos stop loading, ask again and Claude rebuilds the page with fresh links.
 
@@ -279,7 +281,7 @@ Claude opens a listing page in your browser, laid out like the big real estate p
 - **At the top:** a photo collage (click any photo, or "Show all photos", for a full-screen viewer), the price and status, beds/baths/sq ft and the address. Below those: key facts (type, year built, lot, price per sq ft, HOA, parking, cooling, days on market…), the description, a **price & status history** (listed, price changes with the % change, status changes, sold), a map and who the listing is with. The history comes from the MLS's change-history records when the feed provides them. Otherwise it's pieced together from the listing's own dates and previous price and status, and the page notes that it may be incomplete.
 - **Below that, "All listing details":** every field in the MLS record, grouped into sections such as Interior, Exterior & lot, Community & HOA, Location, Schools, Financial & tax, Price & listing history and Agents & offices, with readable labels and formatted values. A search box filters the fields. You can also show the empty fields, or the original RESO field names (handy when comparing feeds or checking data quality).
 
-If the seller asked that the address not be shown online, the street address and map are left out. Listings not approved for internet display are flagged at the top. The map uses OpenStreetMap and needs an internet connection. Like the photo slideshow, the page is saved on your computer (under `~/.cache/mls/details/`) and isn't published anywhere.
+If the seller asked that the address not be shown online, the street address and map are left out. Listings not approved for internet display are flagged at the top. The map uses OpenStreetMap and needs an internet connection. Like the photo slideshow, the page is saved on your computer (under `~/.cache/reso_plugin/details/`) and isn't published anywhere.
 
 From the shell:
 
@@ -436,7 +438,7 @@ Agents' written remarks, listing photos and virtual tours are creative work owne
 - **Printed results leave them out.** `search` and `get` drop fields such as `PublicRemarks`, `PrivateRemarks`, `Media`, `MediaURL` and `VirtualTourURL*` from what they print, and name what they dropped under `protected_fields_omitted`. Prices, dates, sizes and other facts are unaffected. Add `--include-protected` to print them anyway.
 - **Saved files keep every field.** Files written with `--output` are for you, so they have everything the MLS returned.
 - **The search skill tells Claude not to read that content** from saved files or from the photo, details, comps, compare and MLS comparison report pages, and to show remarks only when you ask.
-- **Claude can't open the cached pages.** The plugin's guard hook blocks reading `~/.cache/mls/details`, `photos`, `comps`, `compare` and `mls-reports`.
+- **Claude can't open the cached pages.** The plugin's guard hook blocks reading `~/.cache/reso_plugin/details`, `photos`, `comps`, `compare` and `mls-reports` (and the same folders reso_cli used, under `~/.cache/mls`).
 - **Reports go to Google Drive without passing through Claude.** `copy-report` copies the PDF into your Drive for desktop folder on this computer, and Drive uploads it.
 
 These measures cover how Claude uses the plugin. Whether your MLS license permits AI tools at all, and how your AI account handles data retention and training, are separate questions to check.
@@ -446,7 +448,7 @@ These measures cover how Claude uses the plugin. Whether your MLS license permit
 
 Every RESO server publishes a metadata document describing its resources (Property, Member, Office, …), fields and data types. The plugin downloads it the first time you use an MLS and caches it, so later commands start quickly. Some servers' metadata is several megabytes, so that first command can take a few seconds.
 
-- **Location:** `~/.cache/mls/`, one file per connection, named `metadata-<id>.xml`. The `<id>` is the first 12 characters of a SHA-256 hash of the endpoint URL and the sign-in identity (the OAuth token URL, client ID and scope, or the bearer token; never the client secret). So two MLSs on the same server with different credentials, such as a VOW feed and a back-office feed, each keep the metadata their own credentials see, while connections with identical settings share one file. Removing a connection, or replacing its credentials, deletes its file once nothing else uses it.
+- **Location:** `~/.cache/reso_plugin/` (or `$RESO_PLUGIN_CACHE_DIR`), one file per connection, named `metadata-<id>.xml`. The `<id>` is the first 12 characters of a SHA-256 hash of the endpoint URL and the sign-in identity (the OAuth token URL, client ID and scope, or the bearer token; never the client secret). So two MLSs on the same server with different credentials, such as a VOW feed and a back-office feed, each keep the metadata their own credentials see, while connections with identical settings share one file. Removing a connection, or replacing its credentials, deletes its file once nothing else uses it.
 - **No credentials:** the files hold only the server's schema description, so they're safe to delete at any time.
 - **Never expires on its own:** if an MLS adds or changes fields or resources, ask Claude to "refresh the MLS metadata", or run:
 
@@ -566,7 +568,7 @@ The tests run offline in under a minute. They use a throwaway config file and fa
 - the guard hook: which file and shell tool calls it blocks, through symlinks and relative paths, and what it lets through
 - the SessionStart hook: passing the data folder to Claude's Bash tool, and never failing a session
 - `mls update`, both through Claude Code's plugin manager (with a fake `claude` command) and in a git checkout
-- reading a config written by reso_cli
+- copying reso_cli's connections on first use, exactly once, with private permissions, and never changing reso_cli's files
 
 To try a checkout in Claude Code without installing it: `claude --plugin-dir /path/to/reso_plugin`. `claude plugin validate .` checks the manifests.
 
