@@ -49,13 +49,36 @@ Once an MLS is connected, just ask Claude in plain English. Here are some things
 
 ## Install
 
-In Claude Code, type:
+Installing takes two steps: add this repository as a plugin marketplace, then install the plugin from it. In Claude Code, type:
 
 ```text
-/plugin install reso-plugin --marketplace danwoolley/reso_plugin
+/plugin marketplace add danwoolley/reso_plugin
+```
+```text
+/plugin install reso-plugin@danwoolley
 ```
 
-(On Claude Code versions before 2.1.275, use two steps instead: `/plugin marketplace add danwoolley/reso_plugin`, then `/plugin install reso-plugin@danwoolley`.)
+Or, from a terminal:
+
+```bash
+claude plugin marketplace add danwoolley/reso_plugin
+```
+```bash
+claude plugin install reso-plugin@danwoolley
+```
+
+`danwoolley` is the marketplace's name, so `reso-plugin@danwoolley` means "the reso-plugin plugin from Dan Woolley's marketplace". Adding the marketplace clones this repository with git, using your own GitHub sign-in, so it also works for a private copy you have access to.
+
+**From a folder on your computer** (a clone you've downloaded, or your own fork), give its path instead of `danwoolley/reso_plugin`:
+
+```bash
+claude plugin marketplace add ~/path/to/reso_plugin
+```
+```bash
+claude plugin install reso-plugin@danwoolley
+```
+
+Claude Code copies the plugin from that folder when you install. After you pull new changes into the folder, run `claude plugin marketplace update danwoolley` and `claude plugin update reso-plugin@danwoolley` to pick them up.
 
 Then type `/reload-plugins`, or start a new session, and add your first MLS:
 
@@ -69,16 +92,6 @@ The first time a session starts with the plugin, it installs the plugin's Ruby g
 - **Or point it at a Postman collection** (a `.json` file) if your MLS or data vendor sent one. Claude reads the settings straight from the file, so your secrets never appear in the chat.
 
 Claude then tests the connection and tells you whether it worked. Run `/reso-plugin:setup` again for each MLS you want to add. The newest one becomes active.
-
-From a terminal, the same install is:
-
-```bash
-claude plugin marketplace add danwoolley/reso_plugin
-```
-```bash
-claude plugin install reso-plugin@danwoolley
-```
-
 
 ## Prerequisites
 
@@ -535,7 +548,7 @@ Anyone can work on the plugin. The usual flow, with Claude Code doing most of th
    claude --plugin-dir /path/to/your/clone
    ```
 
-   After editing skills or hooks, type `/reload-plugins` in that session to pick up the changes. Code changes under `lib/` take effect on the next `reso-plugin` command.
+   After editing skills or hooks, type `/reload-plugins` in that session to pick up the changes. To use your clone as your everyday install instead, add it as a local marketplace (see [Install](#install), "From a folder on your computer"). Code changes under `lib/` take effect on the next `reso-plugin` command.
 
 6. **Commit and open a pull request.** Commit in small steps with messages that say what changed and why, push the branch, and open a pull request against `main`:
 
