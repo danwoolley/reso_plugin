@@ -87,7 +87,8 @@ class DebugTest < Minitest::Test
     assert result.json, "stdout stays clean JSON"
 
     again = cli("count", "Property", "--eq", "City=Irvine")
-    assert_match(/^\| 1 \| Count \| ✅ 200 \| [\d,]+ ms \| 0 of 1,234 \|/, again.stderr)
+    assert_match(/^\| 1 \| Count \| ✅ 200 \| [\d,]+ ms \| count only · 1,234 \|/, again.stderr)
+    assert_includes again.stderr, "$top=0", "a count asks for no records"
     refute_includes again.stderr, "Metadata", "metadata is cached after the first run"
   end
 
@@ -101,7 +102,7 @@ class DebugTest < Minitest::Test
     assert_match(/^\| 1 \| Sign-in \| ✅ 200 \| [\d,]+ ms \|  \| [\d.]+ B \|$/, result.stderr)
     assert_includes result.stderr, "1. POST `#{base}/token`"
     refute_includes result.stderr, "SECRET"
-    assert_match(/^\| 3 \| Count \| ✅ 200 \| [\d,]+ ms \| 0 of 1,234 \|/, result.stderr)
+    assert_match(/^\| 3 \| Count \| ✅ 200 \| [\d,]+ ms \| count only · 1,234 \|/, result.stderr)
     assert_nil cli("debug").json["overridden_by"], "no override without the variable"
   end
 

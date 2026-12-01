@@ -139,7 +139,8 @@ class HealthTest < Minitest::Test
 
     def test_other_errors_are_not_retried
       add_bearer("A", endpoint: start_server(busy: 99, status: 400))
-      result = cli("count", "Property")
+      # search, not count: count answers a 400 by asking once more the old way ($top=1)
+      result = cli("search", "Property", "--top", "1")
       refute result.success?
       assert_equal 1, @requests
       refute_includes result.stderr, "retrying"
