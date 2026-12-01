@@ -142,6 +142,7 @@ module ResoCli
 
       def records_cell(e)
         return "" unless e.listings
+        return "count only · #{commas(e.total)}" if e.listings.zero? && e.total
 
         parts = [e.total ? "#{commas(e.listings)} of #{commas(e.total)}" : commas(e.listings)]
         parts << "#{commas(e.fields)} field#{e.fields == 1 ? '' : 's'}" if e.fields

@@ -31,6 +31,10 @@ module ResoCli
   MAX_RETRY_WAIT     = 60
   # Safety limit for `search --all`, so a broad query can't pull millions of records by accident
   DEFAULT_MAX_RECORDS = 10_000
+  # Records per page when fetching every page (--all): many when $select keeps each record
+  # small, fewer when every field comes back. Trestle and CDL both accept 1,000.
+  PAGE_SIZE_SELECTED = 1000
+  PAGE_SIZE_FULL = 200
   # Listing content that is creative work owned by agents, brokers or photographers: written
   # remarks, photos and virtual tours. `search` and `get` leave these out of what they print
   # unless --include-protected is given, so an AI agent reading the output doesn't see them.
@@ -703,7 +707,7 @@ module ResoCli
     # Raises FilterError with the MLS's own explanation when it rejects the filter.
     def live_count(resource, filters)
       with_standing_filters(filters) do
-        total = resource.query.count
+        total = count_matches(resource.query)
         next total if total.positive?
 
         resource.query.limit(1).results.any? ? nil : 0
@@ -1739,18 +1743,37 @@ module ResoCli
 
     # Run a query and return its records. With all: true, follow @odata.nextLink pages
     # until there are no more or `max` records have been fetched.
+    #
+    # Without a $top, servers send small pages (10 records on Trestle, 100 on CDL), so
+    # fetching every page asks for big ones: PAGE_SIZE_SELECTED records when $select keeps
+    # them small, otherwise PAGE_SIZE_FULL. An explicit --top is kept as the page size.
     def fetch_results(query, all: false, max: DEFAULT_MAX_RECORDS)
-      records = query.results
+      records, page_size = first_page(query, all ? auto_page_size(query, max) : nil)
       hit_max = false
+      followed_links = false
 
       if all
-        while query.next_link
-          if records.length >= max
-            hit_max = true
+        loop do
+          if query.next_link
+            break hit_max = true if records.length >= max
+
+            warn "Fetched #{records.length} records so far..."
+            records.concat(query.next_page)
+            followed_links = true
+          elsif page_size && !followed_links && records.length < max && records.length.positive? &&
+                (records.length % page_size).zero?
+            # A server that reads $top as "this many in all" sends a full page and no next
+            # link. Ask for the next page with $skip until a short one arrives. (Only when
+            # the server never sent a next link: some page by key, not $skip.)
+            warn "Fetched #{records.length} records so far..."
+            page = query.offset(records.length).results
+            break if page.empty?
+
+            records.concat(page)
+            break if page.length < page_size
+          else
             break
           end
-          warn "Fetched #{records.length} records so far..."
-          records.concat(query.next_page)
         end
         if records.length > max
           records = records.first(max)
@@ -1759,6 +1782,31 @@ module ResoCli
       end
 
       { records: records, next_link: query.next_link, hit_max: hit_max, max: max }
+    end
+
+    # The page size to ask for when fetching every page, or nil to leave the query as it is
+    # (it already has a --top, or isn't a query we build).
+    def auto_page_size(query, max)
+      return nil unless query.respond_to?(:options) && query.respond_to?(:limit)
+      return nil if query.options[:top]
+
+      size = query.options[:select] ? PAGE_SIZE_SELECTED : PAGE_SIZE_FULL
+      [size, max].min
+    end
+
+    # The first page and the page size it was asked for (nil for the server's own). An MLS
+    # that rejects that $top (HTTP 400) is asked again without it.
+    def first_page(query, page_size)
+      return [query.results, nil] unless page_size
+
+      begin
+        [query.limit(page_size).results, page_size]
+      rescue ResoTransport::RequestError => e
+        raise unless e.response.is_a?(Hash) && e.response[:status].to_i == 400
+
+        query.options.delete(:top)
+        [query.results, nil]
+      end
     end
 
     # Write records to FILE (CSV if it ends in .csv, otherwise JSON) and describe what was saved
@@ -1857,8 +1905,21 @@ module ResoCli
       resource = resolve_resource(resource_name)
       query = build_query(resource, options)
 
-      total = query.count
+      total = count_matches(query)
       puts JSON.generate({ count: total })
+    end
+
+    # How many records match, without downloading any of them: OData's $count=true with
+    # $top=0, which the RESO Web API Core spec supports. ResoTransport's own count asks for
+    # one whole record ($top=1), which on some MLSs is hundreds of fields. An MLS that
+    # rejects $top=0 gets that request instead.
+    def count_matches(query)
+      params = query.compile_params.merge("$top" => 0, "$count" => true)
+      query.handle_response(query.response(params)).fetch("@odata.count", 0)
+    rescue ResoTransport::RequestError => e
+      raise unless e.response.is_a?(Hash) && e.response[:status].to_i == 400
+
+      query.count
     end
 
     def cmd_help
