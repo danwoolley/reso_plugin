@@ -51,9 +51,27 @@ Once an MLS is connected, just ask Claude in plain English. Here are some things
 
 ## Quick start
 
-You'll need [Claude Code](https://claude.com/claude-code) (on macOS or Linux), and your MLS's RESO Web API address and credentials. Ruby is needed too, but you don't have to install it first: step 3 checks for it and helps you install it.
+You'll need [Claude Code](https://claude.com/claude-code) (on macOS or Linux), and your MLS's RESO Web API address and credentials.
 
-**1. Install the plugin.** In Claude Code, type these two lines, one at a time:
+**1. Paste this into Claude Code**, in any folder:
+
+```text
+Set up the reso-plugin Claude Code plugin: run `curl -fsSL https://raw.githubusercontent.com/danwoolley/reso_plugin/main/SETUP_WITH_CLAUDE.md` and follow the steps in it.
+```
+
+Claude installs the plugin, checks for Ruby 3.3 or newer and the plugin's gems, and helps you install anything missing, asking you first. [SETUP_WITH_CLAUDE.md](SETUP_WITH_CLAUDE.md) shows exactly what it does. If Ruby or Homebrew needs installing, their installers ask for your computer password, so Claude asks you to run those commands yourself.
+
+**2. Load it.** When Claude says it's done, type `/reload-plugins`, or start a new session.
+
+**3. Connect your MLS.** Type `/reso-plugin:setup` and paste the connection details your MLS or data vendor sent you, for example the whole email. Claude saves the connection and tests it.
+
+**4. Ask away.** For example: "What's the most expensive home for sale in Irvine? Show me the details."
+
+**Recommended: get updates automatically.** Type `/plugin`, open **Marketplaces**, choose **danwoolley**, and turn on auto-update. Otherwise, type `/reso-plugin:update` now and then.
+
+### Installing by hand
+
+Instead of step 1, type these two lines into Claude Code, one at a time:
 
 ```text
 /plugin marketplace add danwoolley/reso_plugin
@@ -62,33 +80,17 @@ You'll need [Claude Code](https://claude.com/claude-code) (on macOS or Linux), a
 /plugin install reso-plugin@danwoolley
 ```
 
-**2. Load it.** Type `/reload-plugins`, or start a new Claude Code session. The first time a session starts, the plugin installs its Ruby gems, which takes a minute.
-
-**3. Connect your MLS.** Type:
-
-```text
-/reso-plugin:setup
-```
-
-and paste the connection details your MLS or data vendor sent you, for example the whole email. Claude checks that everything's in place, fixes what's missing (asking you first), saves the connection and tests it.
-
-**4. Ask away.** For example: "What's the most expensive home for sale in Irvine? Show me the details."
-
-**Recommended: get updates automatically.** Type `/plugin`, open **Marketplaces**, choose **danwoolley**, and turn on auto-update. Otherwise, type `/reso-plugin:update` now and then.
-
-### Or let Claude install it
-
-Paste this into Claude Code, and it does steps 1 and 2 for you, asking your permission before it runs anything:
-
-```text
-Install the Claude Code plugin at https://github.com/danwoolley/reso_plugin: run `claude plugin marketplace add danwoolley/reso_plugin`, then `claude plugin install reso-plugin@danwoolley`, then tell me to type /reload-plugins and /reso-plugin:setup.
-```
+Then carry on with step 2. If Ruby is missing, `/reso-plugin:setup` helps you install it.
 
 ### Sharing it with a friend
 
 Send them this:
 
-> I've been using a Claude Code plugin that lets Claude search my MLS through the RESO Web API: listings, market stats, comps, photos and full listing pages, and CSV exports. It runs on your own computer with your own MLS credentials. To try it, open Claude Code and type `/plugin marketplace add danwoolley/reso_plugin`, then `/plugin install reso-plugin@danwoolley`, then `/reload-plugins` and `/reso-plugin:setup`. Details: https://github.com/danwoolley/reso_plugin
+> I've been using a Claude Code plugin that lets Claude search my MLS through the RESO Web API: listings, market stats, comps, photos and full listing pages, and CSV exports. It runs on your own computer with your own MLS credentials. To try it, paste this into Claude Code:
+>
+> `Set up the reso-plugin Claude Code plugin: run `curl -fsSL https://raw.githubusercontent.com/danwoolley/reso_plugin/main/SETUP_WITH_CLAUDE.md` and follow the steps in it.`
+>
+> Details: https://github.com/danwoolley/reso_plugin
 
 ### Other ways to install
 
