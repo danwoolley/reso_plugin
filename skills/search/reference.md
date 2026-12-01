@@ -97,16 +97,16 @@ City eq 'Austin' and (BedroomsTotal ge 3 or BathroomsTotalInteger ge 2)
 
 ## Common Query Patterns
 
-All examples use the CLI at `./reso_cli`. Extract fields from JSON output.
+All examples use the CLI at `mls`. Extract fields from JSON output.
 
 ### Active listings in a city
 ```bash
-reso_cli search Property --eq StandardStatus=Active --eq "City=Newport Beach" --top 10 --orderby "ListPrice desc"
+mls search Property --eq StandardStatus=Active --eq "City=Newport Beach" --top 10 --orderby "ListPrice desc"
 ```
 
 ### Recently sold (comps)
 ```bash
-reso_cli search Property --eq StandardStatus=Closed --eq "City=Newport Beach" \
+mls search Property --eq StandardStatus=Closed --eq "City=Newport Beach" \
   --ge ClosePrice=400000 --le ClosePrice=600000 \
   --ge BedroomsTotal=3 --le BedroomsTotal=4 \
   --top 10 --orderby "CloseDate desc"
@@ -114,21 +114,21 @@ reso_cli search Property --eq StandardStatus=Closed --eq "City=Newport Beach" \
 
 ### Price range search
 ```bash
-reso_cli search Property --eq StandardStatus=Active \
+mls search Property --eq StandardStatus=Active \
   --ge ListPrice=500000 --le ListPrice=750000 \
   --eq "City=Newport Beach" --ge BedroomsTotal=3 --top 10 --orderby "ListPrice desc"
 ```
 
 ### Listings with keyword in remarks (raw filter for string function)
 ```bash
-reso_cli search Property --eq "City=Newport Beach" --eq StandardStatus=Active \
+mls search Property --eq "City=Newport Beach" --eq StandardStatus=Active \
   --filter "contains(PublicRemarks,'pool')" --top 10
 ```
 Note: --filter overrides structured filters. When --filter is present, all --eq/--ge/etc. flags are ignored. For keyword searches, you must rely on --filter alone. On CRMLS, enum fields (City, StandardStatus) cannot be used in raw --filter expressions, so keyword searches cannot be combined with enum filtering in a single query.
 
 ### Count listings in an area
 ```bash
-reso_cli count Property --eq StandardStatus=Active --eq "City=Newport Beach"
+mls count Property --eq StandardStatus=Active --eq "City=Newport Beach"
 ```
 
 ### Key fields to extract from results
@@ -139,7 +139,7 @@ When presenting results to the user, extract and format these fields:
 
 ## Other Resources
 
-The MLS may also expose these resources (run `reso_cli resources` to confirm):
+The MLS may also expose these resources (run `mls resources` to confirm):
 - **Member** - Agent roster (ListAgentKey, MemberFullName, MemberEmail, etc.)
 - **Office** - Brokerage offices (OfficeName, OfficePhone, etc.)
 - **OpenHouse** - Scheduled open houses (OpenHouseDate, OpenHouseStartTime, etc.)

@@ -1,7 +1,7 @@
 ---
-name: mls
-description: Query the active MLS for real estate listings, comparable properties, recent sales and market data via the RESO Web API, show a listing's photos or a full portal-style details page (photos, facts, map, every field), find comparable sales with a value range, compare listings between two MLS feeds, and save results to CSV/JSON files. Use for questions about homes, listings, prices, sales, agents or offices. Not for adding, switching or removing MLS connections (see mls-setup and mls-use).
-allowed-tools: Bash(./reso_cli *)
+name: search
+description: Query the active MLS for real estate listings, comparable properties, recent sales and market data via the RESO Web API, show a listing's photos or a full portal-style details page (photos, facts, map, every field), find comparable sales with a value range, compare listings between two MLS feeds, and save results to CSV/JSON files. Use for questions about homes, listings, prices, sales, agents or offices. Not for adding, switching or removing MLS connections (see the setup and use skills: /mls:setup, /mls:use).
+allowed-tools: Bash(mls *)
 ---
 
 # MLS Query Skill
@@ -10,26 +10,30 @@ You have access to the local MLS (Multiple Listing Service) via a CLI tool that 
 
 ## CLI Location
 
+The MLS plugin puts the `mls` command on your Bash tool's PATH, so run it by name from any folder:
+
 ```
-./reso_cli
+mls
 ```
+
+If the shell says `mls: command not found`, the plugin isn't enabled in this session: ask the user to run `/reload-plugins` or start a new session. If it reports that its Ruby or gems aren't ready, use the setup skill (`/mls:setup`), which starts with `mls doctor --offline`.
 
 ## Commands
 
 ### List available resources
 ```bash
-./reso_cli resources
+mls resources
 ```
 
 ### List fields for a resource
 ```bash
-./reso_cli fields Property
-./reso_cli fields Property --match "Price|List"
+mls fields Property
+mls fields Property --match "Price|List"
 ```
 
 ### Search records with structured filters
 ```bash
-./reso_cli search Property \
+mls search Property \
   --eq "City=Newport Beach" \
   --eq StandardStatus=Active \
   --ge ListPrice=500000 \
@@ -46,37 +50,37 @@ Repeating a filter for the same field keeps every value:
 
 ### Get a single listing by key
 ```bash
-./reso_cli get Property 412212140
+mls get Property 412212140
 ```
 
 ### Count matching records
 ```bash
-./reso_cli count Property --eq "City=Newport Beach" --eq StandardStatus=Active
+mls count Property --eq "City=Newport Beach" --eq StandardStatus=Active
 ```
 
 ### Save results to a file
 ```bash
-./reso_cli search Property --eq "City=Irvine" --eq StandardStatus=Active --all --output irvine-active.csv
-./reso_cli search Property --eq "City=Irvine" --top 100 --output irvine.json
-./reso_cli get Property 412212140 --output listing.json
+mls search Property --eq "City=Irvine" --eq StandardStatus=Active --all --output irvine-active.csv
+mls search Property --eq "City=Irvine" --top 100 --output irvine.json
+mls get Property 412212140 --output listing.json
 ```
 
 ### Show a listing's photos
 ```bash
-./reso_cli photos OC26210043          # MLS number (ListingId) or ListingKey
+mls photos OC26210043          # MLS number (ListingId) or ListingKey
 ```
 
 ### Show a listing's full details page
 ```bash
-./reso_cli details OC26210043         # photos, key facts, description, map, and every field
+mls details OC26210043         # photos, key facts, description, map, and every field
 ```
 
 ## Showing listing photos and details
 
 Two commands open a page about one listing in the user's browser. They share the rules below.
 
-- **Photos** ("show me the photos of that listing", "pictures of 85 Sedgewick"): `./reso_cli photos <ListingId>` opens a full-screen photo slideshow.
-- **Details** ("show me the details", "tell me everything about that listing", "open the listing page"): `./reso_cli details <ListingId>` opens a portal-style listing page. Above the fold it shows a photo collage (with a full-screen photo viewer), price, status, beds/baths/sq ft, a key-facts grid, the description, a **price & status history** (listed, price changes, status changes, sold), a map and listed-by attribution. History comes from the feed's `HistoryTransactional` resource. If the feed has none (e.g. CDL), it's built from the listing record's own price, status and date fields, and the page says so. Below the fold, "All listing details" lists every field in the record, grouped into sections, with search and toggles for empty fields and raw RESO field names. It respects `InternetAddressDisplayYN` (no street address or map when it's No) and flags listings not approved for internet display.
+- **Photos** ("show me the photos of that listing", "pictures of 85 Sedgewick"): `mls photos <ListingId>` opens a full-screen photo slideshow.
+- **Details** ("show me the details", "tell me everything about that listing", "open the listing page"): `mls details <ListingId>` opens a portal-style listing page. Above the fold it shows a photo collage (with a full-screen photo viewer), price, status, beds/baths/sq ft, a key-facts grid, the description, a **price & status history** (listed, price changes, status changes, sold), a map and listed-by attribution. History comes from the feed's `HistoryTransactional` resource. If the feed has none (e.g. CDL), it's built from the listing record's own price, status and date fields, and the page says so. Below the fold, "All listing details" lists every field in the record, grouped into sections, with search and toggles for empty fields and raw RESO field names. It respects `InternetAddressDisplayYN` (no street address or map when it's No) and flags listings not approved for internet display.
 
 Prefer `details` when the user wants to learn about a listing. Use `photos` when they only want the pictures. Shared rules:
 
@@ -94,22 +98,22 @@ Agents' written remarks, listing photos and virtual tours are creative work owne
 - **`search` and `get` leave it out of printed results.** Fields such as `PublicRemarks`, `PrivateRemarks`, `Media`, `MediaURL` and `VirtualTourURL*` are dropped, and the output names them under `protected_fields_omitted`. Facts such as price, dates, beds and size are unaffected.
 - **Pass `--include-protected` only when the user asks** in this conversation to see that content here, e.g. "what does the description say?". Otherwise, offer `details` so they can read it in their browser.
 - **Don't read protected fields from saved files.** Files saved with `--output` keep every field. Use `--select` so they contain only what's needed. When a script analyzes a saved file, print only facts (prices, dates, counts), never remarks or media or tour links.
-- **Don't open the pages that `photos`, `details`, `comps`, `compare` and `mls-report` build** (under `~/.cache/mls/`) with Read, Grep or shell commands. They're for the user's browser. Report the path and counts the command printed. The project settings deny reading those folders.
+- **Don't open the pages that `photos`, `details`, `comps`, `compare` and `mls-report` build** (under `~/.cache/mls/`) with Read, Grep or shell commands. They're for the user's browser. Report the path and counts the command printed. The plugin's guard hook blocks reading those folders.
 - **Don't look at, download or describe photos** unless the user asks.
 - **For comparison reports,** summarize differences by field name and count. Don't quote remarks from them.
 
 ## Comparing two feeds
 
-Use these when the user wants to check one MLS connection against another, e.g. an aggregator such as CDL against the native MLS feed. Both MLSs must already be set up (see `./reso_cli mls`). The active MLS doesn't change.
+Use these when the user wants to check one MLS connection against another, e.g. an aggregator such as CDL against the native MLS feed. Both MLSs must already be set up (see `mls list`). The active MLS doesn't change.
 
 - **One listing** ("compare 85 Sedgewick between CDL and CRMLS", "how does this listing differ in the two feeds?"):
   ```bash
-  ./reso_cli compare OC26210043 --mls CRMLS --mls CDL
+  mls compare OC26210043 --mls CRMLS --mls CDL
   ```
   The first `--mls` is the **baseline**, so put the reference feed first (usually the MLS's own feed, e.g. CRMLS). This opens a page in the browser. Summary cards show counts of **different**, **only in A**, **only in B**, **same value, different format**, **system fields** (keys, IDs and timestamps each system assigns, so expected to differ) and **same**. Then come both photo strips, and a GitHub-style diff of every field that differs: red (−) for what the baseline has and the other feed lacks, green (+) for what the other feed adds, one chip per value in list fields, and only the changed characters or words highlighted in text. It has a Split/Unified toggle. Summarize the counts and the most notable differences for the user.
 - **Many listings** ("compare all active listings in Irvine between CDL and CRMLS", "write a comparison report"):
   ```bash
-  ./reso_cli compare-report --mls CDL --mls CRMLS --eq City=Irvine --eq StandardStatus=Active \
+  mls compare-report --mls CDL --mls CRMLS --eq City=Irvine --eq StandardStatus=Active \
     --output ~/analysis/report.md --save-data ~/analysis/report_data
   ```
   Choose the listings with the usual search filters, or with `--ids ID1,ID2` or `--ids-file FILE`. It pulls the listings from both feeds and matches them on `ListingId`. Listings missing from one feed are looked up in the other by MLS number to explain why (e.g. a status change not yet received, with how long it's been; the listing being hidden from internet display; or not being in that feed at all). Then it writes a Markdown report covering the summary, missing listings, status mismatches, the fields that differ most often, list values present in only one feed, and fields filled in by only one feed.
@@ -118,25 +122,25 @@ Use these when the user wants to check one MLS connection against another, e.g. 
   - Afterwards, read the report and summarize the key findings for the user, along with the report's path.
 - **MLS comparison report** ("compare CRMLS and CDL-BO by finding five recently updated listings in Irvine and generating a report", "which MLS is faster for…"):
   ```bash
-  ./reso_cli mls-report --mls CRMLS --mls CDL-BO --eq City=Irvine --top 5 \
+  mls mls-report --mls CRMLS --mls CDL-BO --eq City=Irvine --top 5 \
     --prompt "Compare CRMLS and CDL-BO by finding five recently updated listings in Irvine and generating a report"
   ```
   Runs the **same query** on both MLSs (search filters as usual; `--top` defaults to 5, at most 25; `--orderby` defaults to `ModificationTimestamp desc`, i.e. most recently updated) and times each round trip, after signing in so sign-in isn't counted. It writes an HTML report and opens it in the browser: the title, the **prompt** (pass the user's request word for word with `--prompt`), each MLS's name with its full query URL and round-trip time in ms, the time difference and which MLS was faster, then the red/green diff for each listing. Only listings **both** MLSs have are compared: the baseline's results come first, any the second MLS doesn't have are skipped (`skipped_not_in_b` in the output), and the baseline's next matches take their places. Mention skipped listings, and any `note` saying fewer were found than asked for. The command prints the report path, both URLs and times, and per-listing diff counts. Summarize those for the user; don't open the report. Put the reference feed first, as with `compare`.
   - **PDF:** with Google Chrome installed, the report is also saved as a PDF (`pdf` in the output), one listing per page, with the photos captured. Google Drive displays PDFs but shows HTML as code, so the PDF is the version to share. `--no-pdf` skips it.
 - **Copying a report to Google Drive** ("copy this report to my Google Drive"):
   ```bash
-  ./reso_cli copy-report                # the newest mls-report's PDF
-  ./reso_cli copy-report /path/to/report.html
+  mls copy-report                # the newest mls-report's PDF
+  mls copy-report /path/to/report.html
   ```
-  This copies the report's **PDF** into the user's Drive folder on this computer, and Google Drive for desktop syncs it. Only the PDF is copied, since Drive shows HTML files as code; add `--with-html` only if the user asks for the HTML too. Its contents are never printed. If the report has no PDF (Chrome missing), say so instead of copying the HTML. If no folder is set yet, ask the user which folder to use: it should be inside their Google Drive for desktop folder (usually `~/Library/CloudStorage/GoogleDrive-<account>/My Drive/...`). Then set it with `./reso_cli settings drive-folder "<PATH>"` and copy. **Never upload a report through a Google Drive connector or any other tool**: that would mean reading its remarks and photo links (see **Protected listing content**).
+  This copies the report's **PDF** into the user's Drive folder on this computer, and Google Drive for desktop syncs it. Only the PDF is copied, since Drive shows HTML files as code; add `--with-html` only if the user asks for the HTML too. Its contents are never printed. If the report has no PDF (Chrome missing), say so instead of copying the HTML. If no folder is set yet, ask the user which folder to use: it should be inside their Google Drive for desktop folder (usually `~/Library/CloudStorage/GoogleDrive-<account>/My Drive/...`). Then set it with `mls settings drive-folder "<PATH>"` and copy. **Never upload a report through a Google Drive connector or any other tool**: that would mean reading its remarks and photo links (see **Protected listing content**).
 
 ## Comparable sales (comps)
 
 When the user asks for comps ("show me comps for this listing", "what are similar homes selling for?", "what's 85 Sedgewick worth?"):
 
 ```bash
-./reso_cli comps OC26210043                    # defaults: last 6 months, within 1 mile, top 10
-./reso_cli comps OC26210043 --months 12 --radius 2 --max 15
+mls comps OC26210043                    # defaults: last 6 months, within 1 mile, top 10
+mls comps OC26210043 --months 12 --radius 2 --max 15
 ```
 
 - **The search:** closed sales of the same property type and subtype, within the radius, closed within the period, with living area within ±25% and bedrooms within ±1. Results are ranked by similarity (distance, size, bedrooms, how recent). If fewer than 3 turn up, the search automatically widens once, doubling both the radius and the period.
@@ -157,16 +161,16 @@ When the user asks to save, export or download results, or wants them "in a spre
 
 When the user asks about real estate listings:
 
-1. **First run**: Call `reso_cli resources` to discover what resources the MLS exposes.
-2. **Discover fields**: Call `reso_cli fields RESOURCE --match PATTERN` to find relevant field names.
-3. **Query**: Use `reso_cli search` with structured filters (`--eq`, `--ge`, etc.) and `--top` to limit results.
+1. **First run**: Call `mls resources` to discover what resources the MLS exposes.
+2. **Discover fields**: Call `mls fields RESOURCE --match PATTERN` to find relevant field names.
+3. **Query**: Use `mls search` with structured filters (`--eq`, `--ge`, etc.) and `--top` to limit results.
 4. **Always use --top**: Limit results to avoid overwhelming output. Start with 5-10 results.
 5. **Always use --select**: Request only the fields the answer needs, e.g. `--select CloseDate,ClosePrice` for a price trend, or `--select ListingId,ListPrice,BedroomsTotal,City` for a short list. This matters most with `--all` and with results you analyze in a script rather than show in full, where full records can be hundreds of fields each. Fetch full records only when the user wants a listing's details or you don't yet know which fields matter. If a server rejects `$select` (HTTP 400), retry without it and say so.
-6. **Iterate**: If the user needs more detail on a specific listing, use `reso_cli get` with its key.
+6. **Iterate**: If the user needs more detail on a specific listing, use `mls get` with its key.
 
 ## Debug mode
 
-The user can turn on debug mode with `/mls-debug on` or by asking ("turn debug on"). While it's on, every `./reso_cli` command that contacts an MLS server ends its stderr with a Markdown report between `<!-- reso_cli debug -->` and `<!-- /reso_cli debug -->`, like this:
+The user can turn on debug mode with `/mls:debug on` or by asking ("turn debug on"). While it's on, every `mls` command that contacts an MLS server ends its stderr with a Markdown report between `<!-- reso_cli debug -->` and `<!-- /reso_cli debug -->`, like this:
 
 ```markdown
 <!-- reso_cli debug -->
@@ -194,12 +198,12 @@ The user can turn on debug mode with `/mls-debug on` or by asking ("turn debug o
 
 ## Important Notes
 
-- **Stale metadata:** if a field or resource the user expects is missing (e.g. `Property X not found`, or `fields` doesn't list it), the cached metadata may be out of date. Run `./reso_cli refresh` to re-download it, then retry.
-- **Busy servers:** reso_cli retries throttled (HTTP 429) or briefly unavailable (502/503/504) requests on its own, and prints "retrying..." on stderr. You don't need to retry yourself. If it still fails after its retries, tell the user the server is busy and suggest trying again later.
-- **Auth errors** (`Access denied`, 401/403): suggest `/mls-use` to check the MLSs (the token may have expired) and `/mls-setup` to replace the credentials.
+- **Stale metadata:** if a field or resource the user expects is missing (e.g. `Property X not found`, or `fields` doesn't list it), the cached metadata may be out of date. Run `mls refresh` to re-download it, then retry.
+- **Busy servers:** `mls` retries throttled (HTTP 429) or briefly unavailable (502/503/504) requests on its own, and prints "retrying..." on stderr. You don't need to retry yourself. If it still fails after its retries, tell the user the server is busy and suggest trying again later.
+- **Auth errors** (`Access denied`, 401/403): suggest `/mls:use` to check the MLSs (the token may have expired) and `/mls:setup` to replace the credentials.
 - Field names use RESO Data Dictionary CamelCase (e.g., `ListPrice`, `BedroomsTotal`, not `list_price`)
 - **`--filter` and structured flags are mutually exclusive**: When `--filter` is present, all `--eq`/`--ge`/etc. are ignored. Plan your queries accordingly.
-- **Standing filters:** an MLS can have saved filters (shown as `filters` in `./reso_cli mls`) that reso_cli ANDs into every query to it, including `--filter`, `count`, `get` and the comparison commands. So results and counts are already limited, e.g. to one source MLS on a nationwide feed. Don't repeat them in your own filters. If the user asks why a listing is missing, check whether a standing filter excludes it. To change them, use `/mls-use`.
+- **Standing filters:** an MLS can have saved filters (shown as `filters` in `mls list`) that `mls` ANDs into every query to it, including `--filter`, `count`, `get` and the comparison commands. So results and counts are already limited, e.g. to one source MLS on a nationwide feed. Don't repeat them in your own filters. If the user asks why a listing is missing, check whether a standing filter excludes it. To change them, use `/mls:use`.
 - JSON output goes to stdout; format it nicely when presenting to the user (table format preferred).
 
 For detailed RESO field names and common query patterns, see [reference.md](reference.md).

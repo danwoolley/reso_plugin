@@ -1,13 +1,13 @@
 ---
-name: mls-debug
-description: Turn reso_cli's debug mode on or off, or say whether it's on. In debug mode every MLS command also shows a report with each request's URL, status, round-trip time, records returned and size, plus an estimate of the tokens the output adds to the conversation. Use for "/mls-debug on", "/mls-debug off", "turn debug on", "turn off debug mode", "is debug on?", "show me the queries you're sending".
+name: debug
+description: Turn the MLS plugin's debug mode on or off, or say whether it's on. In debug mode every MLS command also shows a report with each request's URL, status, round-trip time, records returned and size, plus an estimate of the tokens the output adds to the conversation. Use for "/mls:debug on", "/mls:debug off", "turn debug on", "turn off debug mode", "is debug on?", "show me the queries you're sending".
 argument-hint: "on | off | status"
-allowed-tools: Bash(./reso_cli debug), Bash(./reso_cli debug *)
+allowed-tools: Bash(mls debug), Bash(mls debug *)
 ---
 
 # MLS Debug Skill
 
-Switch reso_cli's debug mode. It is off by default, and the setting is remembered between sessions until it is turned off.
+Switch the MLS plugin's debug mode. It is off by default, and the setting is remembered between sessions until it is turned off.
 
 ## Step 1: Work out what the user wants
 
@@ -16,7 +16,7 @@ From the skill argument or their message: **on**, **off**, or **status** (no arg
 ## Step 2: Run the command
 
 ```bash
-./reso_cli debug on      # or: off, status
+mls debug on      # or: off, status
 ```
 
 It prints `{"debug": true}` or `{"debug": false}`. If it also shows `overridden_by: RESO_CLI_DEBUG`, an environment variable is forcing the setting; say so.
@@ -27,4 +27,4 @@ It prints `{"debug": true}` or `{"debug": false}`. If it also shows `overridden_
 - **Off:** say debug mode is off.
 - **Status:** say whether it is on.
 
-How the debug report is shown is described in the `/mls` skill, under **Debug mode**.
+How the debug report is shown is described in the search skill (`/mls:search`), under **Debug mode**.
