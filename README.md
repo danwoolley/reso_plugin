@@ -18,7 +18,8 @@ Once an MLS is connected, just ask Claude in plain English. Here are some things
 
 **Market stats and charts**
 - "What's the average price of single family homes for sale in Costa Mesa?"
-- "Chart the monthly median sold price for single family homes in Costa Mesa over the last three years."
+- "Chart the monthly median sold price for single family homes in Costa Mesa over the last three years." Opens an interactive chart in your browser.
+- "Show me a histogram of list prices for active listings in Irvine."
 - "Which agent has sold the most homes in Huntington Beach in the last 90 days? Show me their most recent sale."
 
 **Pricing a home**
@@ -274,6 +275,7 @@ Type `/plugin`, open **Installed**, choose **reso_plugin** and uninstall it (or 
 | `skills/` | `search` (when and how to query, query strategy, and the RESO field reference), `setup`, `use`, `debug` and `update`. |
 | `hooks/session-start` | When a session starts, installs the Ruby gems if they're missing (into the plugin's data folder, which survives updates) and points `reso-plugin` at them. |
 | `hooks/guard` | Before each file or shell tool call, blocks reading the MLS config folders (the plugin's and reso_cli's) and the pages built for your browser. reso_cli used project permission rules for this; a plugin can't ship those, so a hook does the job. |
+| `vendor/echarts/` | [Apache ECharts](https://echarts.apache.org) 6.1.0 (Apache License 2.0), which draws the charts. It's written into each chart page, so charts open offline. |
 | `lib/`, `libexec/` | reso_cli's code. RESO Web API access comes from the [reso_transport](https://github.com/danwoolley/reso_transport) gem, which reso_cli uses too. |
 
 
@@ -333,6 +335,35 @@ From the shell:
 ```bash
 reso-plugin details OC26210043                       # MLS number or ListingKey; opens your browser
 reso-plugin details OC26210043 --output ~/Desktop/85-sedgewick.html --no-open
+```
+
+### Charts
+
+Ask Claude for a chart in plain words:
+
+```text
+chart the monthly median sold price for single family homes in Costa Mesa over the last three years
+```
+```text
+show me a histogram of list prices for active listings in Irvine
+```
+```text
+plot sold price against square feet for Irvine sales this year, colored by property type
+```
+
+Claude opens an interactive chart in your browser: hover for values, zoom into long date ranges, switch series on and off, and save it as an image. A **Data** table under the chart has the numbers, and the page follows your system's light or dark mode.
+
+The plugin fetches every matching listing itself, asking the MLS for only the fields the chart needs, so even charts of thousands of sales are quick. **The listing data never passes through Claude:** it only sees how many listings were charted and where the page was saved. The page is saved on your computer (under `~/.cache/reso_plugin/charts/`) and works offline, since the charting library ([Apache ECharts](https://echarts.apache.org)) is built into it.
+
+Chart types: **line** (values over time), **bar** (by category, e.g. listings per city), **scatter** (one point per listing, e.g. price against size), **pie**, **box** (the spread of prices for each group: lowest, quartiles, median, highest) and **histogram** (how many listings fall in each price range). Values can be counted, totalled, averaged, or the median, lowest or highest; dates can be grouped by day, week, month, quarter or year; and a **series** field draws one line or set of bars per value, e.g. condos against houses.
+
+From the shell:
+
+```bash
+reso-plugin chart --eq "City=Costa Mesa" --eq StandardStatus=Closed --ge CloseDate=2023-12-01 \
+  --x CloseDate --y ClosePrice --agg median --by month --series PropertySubType
+reso-plugin chart --eq City=Irvine --eq StandardStatus=Active --type histogram --x ListPrice --bins 25
+reso-plugin chart --eq StandardStatus=Active --type bar --x City --limit 15 --output ~/Desktop/by-city.html
 ```
 
 ### Comparable sales (comps)
@@ -483,7 +514,7 @@ Agents' written remarks, listing photos and virtual tours are creative work owne
 - **Printed results leave them out.** `search` and `get` drop fields such as `PublicRemarks`, `PrivateRemarks`, `Media`, `MediaURL` and `VirtualTourURL*` from what they print, and name what they dropped under `protected_fields_omitted`. Prices, dates, sizes and other facts are unaffected. Add `--include-protected` to print them anyway.
 - **Saved files keep every field.** Files written with `--output` are for you, so they have everything the MLS returned.
 - **The search skill tells Claude not to read that content** from saved files or from the photo, details, comps, compare and MLS comparison report pages, and to show remarks only when you ask.
-- **Claude can't open the cached pages.** The plugin's guard hook blocks reading `~/.cache/reso_plugin/details`, `photos`, `comps`, `compare` and `mls-reports` (and the same folders reso_cli used, under `~/.cache/mls`).
+- **Claude can't open the cached pages.** The plugin's guard hook blocks reading `~/.cache/reso_plugin/details`, `photos`, `comps`, `compare`, `mls-reports` and `charts` (and the same folders reso_cli used, under `~/.cache/mls`).
 - **Reports go to Google Drive without passing through Claude.** `copy-report` copies the PDF into your Drive for desktop folder on this computer, and Drive uploads it.
 
 These measures cover how Claude uses the plugin. Whether your MLS license permits AI tools at all, and how your AI account handles data retention and training, are separate questions to check.
@@ -523,6 +554,7 @@ The cache never holds credentials, and `reso-plugin resources` and `fields` can 
   - `reso-plugin refresh [--all]` -- re-download the active MLS's metadata (or clear every cached copy)
   - `reso-plugin photos LISTING_ID` -- open a photo slideshow for a listing (`--output FILE.html`, `--no-open`)
   - `reso-plugin details LISTING_ID` -- open a full listing details page: photos, key facts, map and every field (`--output FILE.html`, `--no-open`)
+  - `reso-plugin chart [RESOURCE] [filters] --x FIELD [--y FIELD]` -- chart every matching record in a page for the browser, fetching only the chart's fields (`--type line|bar|scatter|pie|box|histogram`, `--agg`, `--by`, `--series`, `--bins`, `--limit`, `--title`, `--max`, `--output`, `--no-open`)
   - `reso-plugin comps LISTING_ID` -- comparable recent sales with a value range, map and table, linked to each listing's details page (`--months`, `--radius`, `--max`, `--output`, `--no-open`, `--no-details`)
   - `reso-plugin compare LISTING_ID --mls A --mls B` -- compare one listing between two MLS connections, field by field
   - `reso-plugin compare-report --mls A --mls B (filters | --ids … | --ids-file FILE)` -- compare many listings and write a Markdown report (`--output`, `--max`, `--save-data`)

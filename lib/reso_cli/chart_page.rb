@@ -58,7 +58,7 @@ module ResoCli
         yLabel: y_label(spec), series: spec[:series] && humanize(spec[:series]),
         money: { x: money?(spec[:x]) && !%w[count].include?(spec[:agg]) && %w[scatter histogram].include?(spec[:type]),
                  y: spec[:agg] != "count" && money?(spec[:y]) },
-        data: data.except(:notes, :records, :used, :skipped, :kind)
+        data: data.except(:notes, :records, :used, :skipped)
       }
       # JSON inside <script>: escape "</" so a value can never close the tag
       json = JSON.generate(config).gsub("</", "<\\/")
@@ -161,7 +161,7 @@ module ResoCli
         if (d.kind === "category") {
           var many = d.labels.length > 24;
           option = Object.assign(base, {
-            legend: d.series.length > 1 ? { top: 8, left: 16, type: "scroll", right: 80 } : undefined,
+            legend: d.series.length > 1 ? { top: 10, left: "center", type: "scroll", width: "70%" } : undefined,
             tooltip: { trigger: "axis", valueFormatter: function (v) { return fmt(v, cfg.money.y); } },
             xAxis: { type: "category", data: d.labels, name: cfg.x, nameLocation: "middle", nameGap: 34,
                      axisLabel: { hideOverlap: true } },
@@ -191,7 +191,7 @@ module ResoCli
         } else if (d.kind === "points") {
           var xFmt = d.x_time ? dateFmt : function (v) { return fmt(v, cfg.money.x); };
           option = Object.assign(base, {
-            legend: d.series.length > 1 ? { top: 8, left: 16, type: "scroll", right: 80 } : undefined,
+            legend: d.series.length > 1 ? { top: 10, left: "center", type: "scroll", width: "70%" } : undefined,
             tooltip: { trigger: "item", formatter: function (p) {
               return (p.seriesName && d.series.length > 1 ? p.seriesName + "<br>" : "") +
                 cfg.x + ": " + xFmt(p.value[0]) + "<br>" + cfg.y + ": " + fmt(p.value[1], cfg.money.y);
@@ -235,7 +235,7 @@ module ResoCli
             } },
             xAxis: { type: "category", data: d.labels, name: cfg.x, nameLocation: "middle", nameGap: 34, axisLabel: { hideOverlap: true } },
             yAxis: { type: "value", name: cfg.y, scale: true, axisLabel: { formatter: axisFmt(cfg.money.y) } },
-            series: [{ type: "boxplot", data: d.boxes }]
+            series: [{ type: "boxplot", data: d.boxes, boxWidth: [12, 56], itemStyle: { color: "rgba(84, 112, 198, 0.22)", borderColor: "#5470c6", borderWidth: 1.5 } }]
           });
           head = [cfg.x, "Listings"].concat(names);
           rows = d.labels.map(function (l, i) {
@@ -243,6 +243,9 @@ module ResoCli
           });
         }
 
+        if (option.legend) option.grid.top = 72;
+        // ECharts treats a key set to undefined as an option to merge, so leave unused ones out
+        Object.keys(option).forEach(function (k) { if (option[k] === undefined) delete option[k]; });
         chart.setOption(option);
         window.addEventListener("resize", function () { chart.resize(); });
 

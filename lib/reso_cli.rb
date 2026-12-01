@@ -1976,6 +1976,12 @@ module ResoCli
           comps LISTING_ID              Comparable recent sales with a value range, map and table,
                                         linked to a details page for each listing (--no-details: skip them)
                                         [--months 6] [--radius 1] [--max 10] [--output FILE.html] [--no-open] [--no-details]
+          chart [RESOURCE] SEARCH FILTERS --x FIELD [--y FIELD]
+                                        Chart every matching record in a page for the browser (only the chart's
+                                        fields are fetched, and no listing data is printed)
+                                        [--type line|bar|scatter|pie|box|histogram] [--agg count|sum|avg|median|min|max]
+                                        [--by day|week|month|quarter|year] [--series FIELD] [--bins 20] [--limit 25]
+                                        [--title TEXT] [--max 10000] [--output FILE.html] [--no-open]
           compare-report --mls A --mls B (SEARCH FILTERS | --ids ID,... | --ids-file FILE)
                                         Compare many listings and write a Markdown report
                                         [--output FILE.md] [--max N] [--save-data DIR]

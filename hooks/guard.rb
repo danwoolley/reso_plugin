@@ -17,7 +17,7 @@
 require "json"
 
 module ResoGuard
-  PAGE_DIRS = %w[details photos comps compare mls-reports].freeze
+  PAGE_DIRS = %w[details photos comps compare mls-reports charts].freeze
 
   module_function
 
@@ -84,9 +84,9 @@ module ResoGuard
         "connections only with the reso-plugin CLI commands (reso-plugin list, reso-plugin add, reso-plugin use, reso-plugin remove), " \
         "which never print secrets."
     else
-      "This page was built for the user's browser and holds listing remarks and photo links, " \
-        "which MLS licenses keep out of the AI conversation. Don't read it: report the path and " \
-        "counts the command printed, and let the user open it."
+      "This page was built for the user's browser and holds listing content (remarks, photo links) or listing data " \
+        "that stays out of the AI conversation. Don't read it: report the path and counts the command printed, " \
+        "and let the user open it."
     end
   end
 

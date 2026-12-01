@@ -98,7 +98,7 @@ Agents' written remarks, listing photos and virtual tours are creative work owne
 - **`search` and `get` leave it out of printed results.** Fields such as `PublicRemarks`, `PrivateRemarks`, `Media`, `MediaURL` and `VirtualTourURL*` are dropped, and the output names them under `protected_fields_omitted`. Facts such as price, dates, beds and size are unaffected.
 - **Pass `--include-protected` only when the user asks** in this conversation to see that content here, e.g. "what does the description say?". Otherwise, offer `details` so they can read it in their browser.
 - **Don't read protected fields from saved files.** Files saved with `--output` keep every field. Use `--select` so they contain only what's needed. When a script analyzes a saved file, print only facts (prices, dates, counts), never remarks or media or tour links.
-- **Don't open the pages that `photos`, `details`, `comps`, `compare` and `mls-report` build** (under `~/.cache/reso_plugin/`) with Read, Grep or shell commands. They're for the user's browser. Report the path and counts the command printed. The plugin's guard hook blocks reading those folders.
+- **Don't open the pages that `photos`, `details`, `comps`, `compare`, `mls-report` and `chart` build** (under `~/.cache/reso_plugin/`) with Read, Grep or shell commands. They're for the user's browser. Report the path and counts the command printed. The plugin's guard hook blocks reading those folders.
 - **Don't look at, download or describe photos** unless the user asks.
 - **For comparison reports,** summarize differences by field name and count. Don't quote remarks from them.
 
@@ -133,6 +133,32 @@ Use these when the user wants to check one MLS connection against another, e.g. 
   reso-plugin copy-report /path/to/report.html
   ```
   This copies the report's **PDF** into the user's Drive folder on this computer, and Google Drive for desktop syncs it. Only the PDF is copied, since Drive shows HTML files as code; add `--with-html` only if the user asks for the HTML too. Its contents are never printed. If the report has no PDF (Chrome missing), say so instead of copying the HTML. If no folder is set yet, ask the user which folder to use: it should be inside their Google Drive for desktop folder (usually `~/Library/CloudStorage/GoogleDrive-<account>/My Drive/...`). Then set it with `reso-plugin settings drive-folder "<PATH>"` and copy. **Never upload a report through a Google Drive connector or any other tool**: that would mean reading its remarks and photo links (see **Protected listing content**).
+
+## Charts
+
+When the user asks for a chart, graph or plot of listings ("chart the monthly median sold price in Costa Mesa over three years", "show me a histogram of list prices in Irvine", "plot price against square feet"), use `reso-plugin chart`. It fetches every matching record itself, with only the chart's fields, draws the chart into a page and opens it in the user's browser. **Don't fetch the data with `search` and draw the chart yourself**, and don't use an artifact or another charting tool: with `chart`, the listing data never passes through the conversation, and big result sets cost nothing.
+
+```bash
+reso-plugin chart --eq "City=Costa Mesa" --eq StandardStatus=Closed --eq PropertySubType=SingleFamilyResidence \
+  --ge CloseDate=2023-12-01 --x CloseDate --y ClosePrice --agg median --by month \
+  --title "Median sold price, single-family homes, Costa Mesa"
+reso-plugin chart --eq City=Irvine --eq StandardStatus=Active --type histogram --x ListPrice --bins 25
+reso-plugin chart --eq City=Irvine --eq StandardStatus=Closed --ge CloseDate=2025-06-01 --type scatter --x LivingArea --y ClosePrice --series PropertySubType
+reso-plugin chart --eq StandardStatus=Active --type bar --x City --limit 15            # listings per city
+reso-plugin chart --eq City=Irvine --eq StandardStatus=Closed --type box --x PropertySubType --y ClosePrice
+```
+
+- **Filters:** the same as `search` (`--eq`, `--ge`, …, or `--filter`). The resource defaults to `Property`. Don't pass `--select`, `--all` or `--top`: the command picks its own fields and fetches every page, up to `--max` (10,000 by default; run `count` first for a very broad chart and confirm before raising it).
+- **`--x`** (required) and **`--y`**: the fields to plot, by their RESO names (check them with `fields`). Dates on `--x` work with `--by`.
+- **`--type`:** `line` (the default with `--by`), `bar` (the default otherwise), `scatter` (one point per listing; needs `--y`), `pie`, `box` (the spread of `--y` for each `--x` group: lowest, quartiles, median, highest) or `histogram` (listings counted in `--bins` equal ranges of `--x`).
+- **`--agg`:** `count` (the default without `--y`), `avg` (the default with `--y`), `median`, `sum`, `min` or `max`. Prefer `median` for prices.
+- **`--by`:** `day`, `week`, `month`, `quarter` or `year`, to group a date `--x` into periods.
+- **`--series FIELD`:** one line or set of bars (or scatter colour) per value of FIELD, e.g. `PropertySubType` to compare condos and houses. At most 8 series are shown.
+- **`--limit N`:** how many categories a bar, box or pie chart shows (25 by default; the largest are kept, and a pie folds the rest into "Other").
+- **`--title`:** give a short, specific title in plain words. Without it, one is made from the field names.
+- **For a sold-price trend**, filter on closed sales (`StandardStatus=Closed`) and a `CloseDate` range, and chart `ClosePrice` by `CloseDate`. For active listings, use `ListPrice`.
+
+The command prints only a summary: the chart type, fields, how many records matched and were charted, how many points were drawn, any `notes` (e.g. records without a value, groups left out, or the `--max` limit), and the page's path. Tell the user what the chart shows and mention the notes. You can't see the numbers, so don't describe trends or values; if they want numbers in the conversation, run `count` or a small `search` with `--select`. Like the other pages, don't open it (`opened: false` means give them the path), and don't publish it.
 
 ## Comparable sales (comps)
 
