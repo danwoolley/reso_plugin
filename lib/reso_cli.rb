@@ -24,6 +24,8 @@ require_relative "reso_cli/comps_page"
 require_relative "reso_cli/mls_report"
 require_relative "reso_cli/mls_filters"
 require_relative "reso_cli/debug"
+require_relative "reso_cli/chart"
+require_relative "reso_cli/chart_page"
 
 module ResoCli
   # Retry requests the server rejects as busy/throttled, waiting between attempts
@@ -134,6 +136,7 @@ module ResoCli
       when "compare"   then cmd_compare(args)
       when "compare-report" then cmd_compare_report(args)
       when "comps"     then cmd_comps(args)
+      when "chart"     then cmd_chart(args)
       when "mls-report" then cmd_mls_report(args)
       when "copy-report" then cmd_copy_report(args)
       when "settings"  then cmd_settings(args)
@@ -1603,6 +1606,87 @@ module ResoCli
         result[:value_range] = [estimate[:low], estimate[:high]] if estimate[:low]
       end
       result[:detail_pages] = detail_for.size if details
+      result[:saved] = path
+      result[:opened] = open_page && open_in_browser(path)
+      puts JSON.pretty_generate(result)
+    end
+
+    # reso-plugin chart [RESOURCE] [search filters] --x FIELD [--y FIELD] [--type TYPE] [--agg AGG]
+    #   [--by PERIOD] [--series FIELD] [--bins N] [--limit N] [--title TEXT] [--max N]
+    #   [--output FILE.html] [--no-open]
+    # Fetches every matching record, but only the chart's fields ($select), draws the chart into a
+    # page for the browser, and prints a summary without any listing data.
+    def cmd_chart(args)
+      take = lambda do |flag|
+        i = args.index(flag)
+        return nil unless i
+
+        _, value = args.slice!(i, 2)
+        abort "Missing value for #{flag}" unless value
+        value
+      end
+      chart_opts = %w[type x y agg by series bins limit].to_h { |k| [k.to_sym, take.("--#{k}")] }
+      title = take.("--title")
+      output = take.("--output")
+      open_page = ENV["RESO_CLI_NO_OPEN"].to_s.empty?
+      open_page = false if args.delete("--no-open")
+      %w[--select --all --include-protected --expand].each do |flag|
+        abort "#{flag} doesn't apply to chart: it fetches every match, with only the fields the chart needs" if args.include?(flag)
+      end
+
+      spec = begin
+        Chart.spec(**chart_opts)
+      rescue ArgumentError => e
+        abort "#{e.message}. Usage: reso-plugin chart [RESOURCE] [filters] --x FIELD [--y FIELD] [--type #{Chart::TYPES.join('|')}] " \
+              "[--agg #{Chart::AGGS.join('|')}] [--by #{Chart::PERIODS.join('|')}] [--series FIELD]"
+      end
+
+      args.unshift("Property") if args.empty? || args.first.start_with?("--")
+      options = parse_query_options(args)
+      resource_name = options.delete(:resource)
+      resource = resolve_resource(resource_name)
+
+      # Check the fields, fixing their case (the metadata knows the real names)
+      %i[x y series].each do |key|
+        next unless spec[key]
+
+        property = resource.property(spec[key]) || resource.properties.find { |p| p.name.casecmp?(spec[key]) }
+        unless property
+          hint = DidYouMean::SpellChecker.new(dictionary: resource.properties.map(&:name)).correct(spec[key]).first(3)
+          abort "#{resource_name} has no field named #{spec[key]}." + (hint.any? ? " Did you mean #{hint.join(', ')}?" : "")
+        end
+        abort "#{property.name} is listing content kept out of charts (remarks, photos, tours)" if ResoCli.protected_field?(property.name)
+        spec[key] = property.name
+      end
+
+      max = options.delete(:max) || DEFAULT_MAX_RECORDS
+      query = build_query(resource, options.merge(select: Chart.fields(spec), top: options[:top] || 200))
+      fetched = fetch_results(query, all: true, max: max)
+      data = begin
+        Chart.build(fetched[:records], spec)
+      rescue ArgumentError => e
+        abort e.message
+      end
+      abort "No #{resource_name} records match those filters on #{active_mls_name}, so there's nothing to chart." if fetched[:records].empty?
+
+      title ||= ChartPage.default_title(spec)
+      safe = ->(str) { str.to_s.gsub(/[^\w.-]/, "_") }
+      stamp = Time.now.strftime("%Y%m%d-%H%M%S")
+      path = ResoCli.user_path(output || File.join(CACHE_DIR, "charts", "chart-#{safe.(active_mls_name)}-#{safe.(title.downcase)[0, 60]}-#{stamp}.html"))
+      FileUtils.mkdir_p(File.dirname(path))
+      File.write(path, ChartPage.html(data, spec, title: title, mls_name: active_mls_name,
+                                                 filters: mls_report_filters(options), resource: resource_name))
+
+      notes = data[:notes].dup
+      notes << "Stopped at #{max} records; more match. Raise --max to chart them all." if fetched[:hit_max]
+      notes << "#{data[:skipped]} records had no #{Chart.fields(spec).join(' or ')} value and were left out." if data[:skipped].positive?
+      result = { chart: spec[:type], title: title, x: spec[:x] }
+      result[:y] = spec[:y] if spec[:y]
+      result[:agg] = spec[:agg] if spec[:agg]
+      result[:by] = spec[:by] if spec[:by]
+      result[:series] = spec[:series] if spec[:series]
+      result.merge!(records: data[:records], charted: data[:used], points: ChartPage.point_count(data))
+      result[:notes] = notes if notes.any?
       result[:saved] = path
       result[:opened] = open_page && open_in_browser(path)
       puts JSON.pretty_generate(result)
