@@ -1,0 +1,12 @@
+#!/bin/bash
+# PreToolUse hook: run guard.rb with whatever Ruby is available. Its checks work on any Ruby,
+# including the old one macOS ships, so this never needs reso_cli's gems.
+dir="$(cd -P "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+for ruby in ruby /opt/homebrew/opt/ruby/bin/ruby /usr/local/opt/ruby/bin/ruby /usr/bin/ruby; do
+  if command -v "$ruby" >/dev/null 2>&1; then
+    # --disable-gems and no RUBYOPT/RUBYLIB: only the standard library, from whichever Ruby this is
+    RUBYOPT= RUBYLIB= exec "$ruby" --disable-gems "$dir/guard.rb"
+  fi
+done
+# No Ruby means reso_cli has never run, so there are no credentials or pages to protect yet
+exit 0

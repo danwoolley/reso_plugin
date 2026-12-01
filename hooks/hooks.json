@@ -1,0 +1,29 @@
+{
+  "description": "Install reso_cli's Ruby gems when a session starts, and keep Claude from reading saved MLS credentials and the listing pages reso_cli builds for your browser.",
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume|clear",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/session-start\"",
+            "timeout": 600
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Read|Edit|MultiEdit|Write|NotebookEdit|Grep|Glob|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/guard\"",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  }
+}
