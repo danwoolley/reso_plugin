@@ -1,8 +1,8 @@
 #!/bin/bash
-# reso_plugin: the command-line tool inside the MLS plugin for Claude Code.
+# reso-plugin: the command-line tool inside the MLS plugin for Claude Code.
 #
 # Claude Code puts this plugin's bin/ folder on the PATH of its Bash tool, so Claude (and the
-# skills) run it as plain `reso_plugin`. It also works from a terminal: run it by its full path,
+# skills) run it as plain `reso-plugin`. It also works from a terminal: run it by its full path,
 # or from a git checkout of the plugin.
 #
 # Its Ruby gems aren't kept in the plugin folder, which Claude Code replaces on every
@@ -81,7 +81,7 @@ ruby_missing() {
   case "$(uname -s)" in
     Darwin)
       if command -v brew >/dev/null 2>&1; then
-        echo "      → brew install ruby   (no PATH changes needed; reso_plugin finds Homebrew's Ruby)"
+        echo "      → brew install ruby   (no PATH changes needed; reso-plugin finds Homebrew's Ruby)"
       else
         echo "      → Install Homebrew from https://brew.sh (its installer asks for your Mac password),"
         echo "        then run: brew install ruby"
@@ -98,15 +98,15 @@ ruby_missing() {
   esac
 }
 
-# `reso_plugin doctor` checks everything reso_plugin needs. It runs with plain Ruby, so it works
+# `reso-plugin doctor` checks everything reso-plugin needs. It runs with plain Ruby, so it works
 # before the gems are installed; only a missing or too-old Ruby is reported here.
 if [ "$1" = "doctor" ]; then
   if ! ruby_ok; then
-    echo "reso_plugin doctor"
+    echo "reso-plugin doctor"
     echo
     echo "  ✗ Ruby: $(ruby_missing)"
     echo
-    echo "Fix this, then run reso_plugin doctor again to check the rest."
+    echo "Fix this, then run reso-plugin doctor again to check the rest."
     exit 1
   fi
   shift
@@ -123,7 +123,7 @@ if ! command -v bundle >/dev/null 2>&1; then
   exit 1
 fi
 
-# `reso_plugin setup` installs the gems into the data folder. `--if-needed` (used by the plugin's
+# `reso-plugin setup` installs the gems into the data folder. `--if-needed` (used by the plugin's
 # SessionStart hook) does nothing when they're already there, and says nothing unless it fails.
 if [ "$1" = "setup" ]; then
   if [ "$2" = "--if-needed" ]; then
@@ -134,11 +134,11 @@ if [ "$1" = "setup" ]; then
   fi
   mkdir -p "$DATA" || exit 1
   echo "Installing the MLS plugin's Ruby gems into $BUNDLE_PATH ..."
-  bundle install --quiet && echo "The MLS plugin is ready. Next: run /reso_plugin:setup in Claude Code (or reso_plugin add) to add an MLS. To check your setup at any time: reso_plugin doctor"
+  bundle install --quiet && echo "The MLS plugin is ready. Next: run /reso-plugin:setup in Claude Code (or reso-plugin add) to add an MLS. To check your setup at any time: reso-plugin doctor"
   exit $?
 fi
 
-# `reso_plugin update`: when installed as a Claude Code plugin, Claude Code updates it. In a git
+# `reso-plugin update`: when installed as a Claude Code plugin, Claude Code updates it. In a git
 # checkout (for development), pull instead. Either way, it then installs any new gems and runs
 # `doctor --offline` from the new version.
 if [ "$1" = "update" ]; then
@@ -152,7 +152,7 @@ if ! bundle check >/dev/null 2>&1; then
   # The SessionStart hook normally installs them; this covers the first run in a terminal
   echo "Installing the MLS plugin's Ruby gems (first run only)..." >&2
   mkdir -p "$DATA" && bundle install --quiet >&2 || {
-    echo "The MLS plugin's Ruby gems couldn't be installed. Run: reso_plugin doctor" >&2
+    echo "The MLS plugin's Ruby gems couldn't be installed. Run: reso-plugin doctor" >&2
     exit 1
   }
 fi

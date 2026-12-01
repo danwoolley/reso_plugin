@@ -1,6 +1,6 @@
 require "test_helper"
 
-# `reso_plugin update` for a copy installed as a Claude Code plugin. Claude Code keeps each installed
+# `reso-plugin update` for a copy installed as a Claude Code plugin. Claude Code keeps each installed
 # version in ~/.claude/plugins/cache/<marketplace>/<plugin>/<version>/. The tests lay out two
 # versions that way and use a fake `claude` command that "updates" from one to the other.
 class PluginUpdateTest < Minitest::Test
@@ -18,7 +18,7 @@ class PluginUpdateTest < Minitest::Test
   end
 
   def install_version(version, changelog: nil)
-    root = File.join(@plugins, "cache", "danwoolley", "reso_plugin", version)
+    root = File.join(@plugins, "cache", "danwoolley", "reso-plugin", version)
     FileUtils.mkdir_p(root)
     FILES.each { |f| FileUtils.cp_r(File.join(APP_ROOT, f), root) }
     manifest = File.join(root, ".claude-plugin", "plugin.json")
@@ -35,7 +35,7 @@ class PluginUpdateTest < Minitest::Test
       case "$*" in
         "plugin marketplace update"*) echo "Updated marketplace" ;;
         "plugin update"*) #{fail_update ? 'echo "network unreachable" >&2; exit 1' : 'echo "updated"'} ;;
-        "plugin list --json") echo '[{"id":"other@x","version":"9"},{"id":"reso_plugin@danwoolley","version":"#{installed}","scope":"user"}]' ;;
+        "plugin list --json") echo '[{"id":"other@x","version":"9"},{"id":"reso-plugin@danwoolley","version":"#{installed}","scope":"user"}]' ;;
       esac
     SH
     File.chmod(0o755, @claude)
@@ -51,7 +51,7 @@ class PluginUpdateTest < Minitest::Test
       "RESO_PLUGIN_SYSTEM_GEMS" => "1"
     }
     %w[BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP BUNDLER_VERSION RUBYOPT RESO_PLUGIN_DATA CLAUDE_PLUGIN_DATA].each { |k| env[k] = nil }
-    out, err, status = Open3.capture3(env, File.join(@old_root, "bin", "reso_plugin"), "update", chdir: @tmpdir)
+    out, err, status = Open3.capture3(env, File.join(@old_root, "bin", "reso-plugin"), "update", chdir: @tmpdir)
     CliHelper::Result.new(out, err, status)
   end
 
@@ -73,13 +73,13 @@ class PluginUpdateTest < Minitest::Test
 
     result = update
     assert result.success?, result.stdout + result.stderr
-    assert_equal ["plugin marketplace update danwoolley", "plugin update reso_plugin@danwoolley", "plugin list --json"], calls
+    assert_equal ["plugin marketplace update danwoolley", "plugin update reso-plugin@danwoolley", "plugin list --json"], calls
     assert_includes result.stdout, "Updated the MLS plugin from 1.0.0 to 1.1.0."
     assert_includes result.stdout, "* You can now ask for open houses."
     refute_includes result.stdout, "First release"
     assert_includes result.stdout, "/reload-plugins"
     # The doctor that runs is the new version's
-    assert_match(/^reso_plugin doctor$/, result.stdout)
+    assert_match(/^reso-plugin doctor$/, result.stdout)
     assert_match(/✓ Ruby gems: installed/, result.stdout)
   end
 
@@ -88,7 +88,7 @@ class PluginUpdateTest < Minitest::Test
     assert result.success?, result.stdout + result.stderr
     assert_includes result.stdout, "The MLS plugin is already up to date (version 1.0.0)."
     refute_includes result.stdout, "/reload-plugins"
-    assert_match(/^reso_plugin doctor$/, result.stdout)
+    assert_match(/^reso-plugin doctor$/, result.stdout)
   end
 
   def test_reports_a_failed_update
@@ -108,7 +108,7 @@ class PluginUpdateTest < Minitest::Test
   # The gems go in Claude Code's data folder for the plugin, which survives updates
   def test_gems_go_in_the_plugin_data_folder
     env = { "RESO_PLUGIN_DATA" => nil, "CLAUDE_PLUGIN_DATA" => nil, "BUNDLE_GEMFILE" => nil, "RESO_PLUGIN_SYSTEM_GEMS" => nil }
-    out, status = Open3.capture2e(env, "bash", "-c", <<~SH, "probe", File.join(@old_root, "bin", "reso_plugin"))
+    out, status = Open3.capture2e(env, "bash", "-c", <<~SH, "probe", File.join(@old_root, "bin", "reso-plugin"))
       # Print what the wrapper would set up, without running anything
       sed -n '/^data_dir()/,/^export RESO_PLUGIN_DATA/p' "$1" > "#{@tmpdir}/probe.sh"
       ROOT="#{@old_root}"
@@ -116,6 +116,6 @@ class PluginUpdateTest < Minitest::Test
       echo "$RESO_PLUGIN_DATA"
     SH
     assert status.success?, out
-    assert_equal File.join(@plugins, "data", "reso_plugin-danwoolley"), out.strip
+    assert_equal File.join(@plugins, "data", "reso-plugin-danwoolley"), out.strip
   end
 end

@@ -15,7 +15,7 @@ class ConfigTest < Minitest::Test
   def test_commands_needing_an_mls_explain_what_to_do
     result = cli("search", "Property", "--top", "1")
     refute result.success?
-    assert_match(%r{Run /reso_plugin:setup}, result.stderr)
+    assert_match(%r{Run /reso-plugin:setup}, result.stderr)
   end
 
   def test_add_bearer_token
@@ -217,7 +217,7 @@ class ConfigTest < Minitest::Test
     assert_equal ["OriginatingSystemName eq 'CRMLS'"], listed["Example Bearer MLS"]["filters"]
     refute_includes result.stdout, "YOUR_CLIENT_SECRET"
     refute_includes result.stdout, "YOUR_BEARER_TOKEN"
-    assert_equal cli("mls").json, result.json, "reso_plugin list and reso_plugin mls are the same command"
+    assert_equal cli("mls").json, result.json, "reso-plugin list and reso-plugin mls are the same command"
 
     assert cli("use", "Example Bearer MLS").success?
     assert_equal "Example Bearer MLS", YAML.load_file(@config_path)["active"]

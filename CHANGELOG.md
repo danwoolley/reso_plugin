@@ -6,15 +6,15 @@ Claude Code notices an update.
 
 ## 2.0.0
 
-* Renamed so its names can't collide with other MLS plugins: the plugin is now `reso_plugin`,
-  so the slash commands are `/reso_plugin:setup`, `/reso_plugin:use`, `/reso_plugin:search`,
-  `/reso_plugin:debug` and `/reso_plugin:update`, and the command Claude runs is `reso_plugin`
-  (for example `reso_plugin search Property --eq City=Irvine`).
-* The marketplace is now `danwoolley`, so the plugin's full name is `reso_plugin@danwoolley`.
+* Renamed so its names can't collide with other MLS plugins: the plugin is now `reso-plugin`,
+  so the slash commands are `/reso-plugin:setup`, `/reso-plugin:use`, `/reso-plugin:search`,
+  `/reso-plugin:debug` and `/reso-plugin:update`, and the command Claude runs is `reso-plugin`
+  (for example `reso-plugin search Property --eq City=Irvine`).
+* The marketplace is now `danwoolley`, so the plugin's full name is `reso-plugin@danwoolley`.
 * **If you installed an earlier version**, Claude Code sees this as a different plugin. Remove
   the old one (`claude plugin uninstall mls@reso-plugin`, then
   `claude plugin marketplace remove reso-plugin`) and install this one
-  (`/plugin install reso_plugin --marketplace danwoolley/reso_plugin`). Your MLS connections in
+  (`/plugin install reso-plugin --marketplace danwoolley/reso_plugin`). Your MLS connections in
   `~/.config/reso_plugin` stay as they are; the Ruby gems install again on the next session.
 
 ## 1.1.0

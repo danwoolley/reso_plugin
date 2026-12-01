@@ -52,23 +52,23 @@ Once an MLS is connected, just ask Claude in plain English. Here are some things
 In Claude Code, type:
 
 ```text
-/plugin install reso_plugin --marketplace danwoolley/reso_plugin
+/plugin install reso-plugin --marketplace danwoolley/reso_plugin
 ```
 
-(On Claude Code versions before 2.1.275, use two steps instead: `/plugin marketplace add danwoolley/reso_plugin`, then `/plugin install reso_plugin@danwoolley`.)
+(On Claude Code versions before 2.1.275, use two steps instead: `/plugin marketplace add danwoolley/reso_plugin`, then `/plugin install reso-plugin@danwoolley`.)
 
 Then type `/reload-plugins`, or start a new session, and add your first MLS:
 
 ```text
-/reso_plugin:setup
+/reso-plugin:setup
 ```
 
-The first time a session starts with the plugin, it installs the plugin's Ruby gems, which takes a minute. `/reso_plugin:setup` then checks that everything's in place (Ruby, the gems, the config folder) and helps you fix anything missing, asking you first. Then it asks a few simple questions: what to call the MLS, its API address, and your credentials. You can:
+The first time a session starts with the plugin, it installs the plugin's Ruby gems, which takes a minute. `/reso-plugin:setup` then checks that everything's in place (Ruby, the gems, the config folder) and helps you fix anything missing, asking you first. Then it asks a few simple questions: what to call the MLS, its API address, and your credentials. You can:
 
 - **Paste the connection details**, for example straight from the email your MLS sent. Claude picks out the API URL, then either an access token or a client ID and secret (OAuth2). This is the usual way.
 - **Or point it at a Postman collection** (a `.json` file) if your MLS or data vendor sent one. Claude reads the settings straight from the file, so your secrets never appear in the chat.
 
-Claude then tests the connection and tells you whether it worked. Run `/reso_plugin:setup` again for each MLS you want to add. The newest one becomes active.
+Claude then tests the connection and tells you whether it worked. Run `/reso-plugin:setup` again for each MLS you want to add. The newest one becomes active.
 
 From a terminal, the same install is:
 
@@ -76,7 +76,7 @@ From a terminal, the same install is:
 claude plugin marketplace add danwoolley/reso_plugin
 ```
 ```bash
-claude plugin install reso_plugin@danwoolley
+claude plugin install reso-plugin@danwoolley
 ```
 
 
@@ -84,7 +84,7 @@ claude plugin install reso_plugin@danwoolley
 
 - **macOS or Linux.** On Windows, use [WSL](https://learn.microsoft.com/windows/wsl/install) (Windows Subsystem for Linux), and run Claude Code inside it.
 - **Claude Code**: [claude.com/claude-code](https://claude.com/claude-code), installed and signed in.
-- **Ruby 3.3 or newer.** You don't need to set this up in advance: `/reso_plugin:setup` checks for it and helps you install it. To do it yourself:
+- **Ruby 3.3 or newer.** You don't need to set this up in advance: `/reso-plugin:setup` checks for it and helps you install it. To do it yourself:
   - **macOS:** the built-in Ruby is too old. Install [Homebrew](https://brew.sh), then run `brew install ruby`. You don't need to change your PATH; the plugin finds Homebrew's Ruby automatically.
   - **Debian 13 or Ubuntu 24.10 and later:** `sudo apt install ruby-full`. Older releases, such as Ubuntu 24.04, package an older Ruby, so use a version manager instead.
   - **Other systems:** [ruby-lang.org/en/documentation/installation](https://www.ruby-lang.org/en/documentation/installation/)
@@ -94,23 +94,23 @@ claude plugin install reso_plugin@danwoolley
 
 ## Using it
 
-Just ask. The plugin's skills tell Claude when and how to use the `reso_plugin` command that the plugin puts on Claude's PATH, so plain requests work in any session. The slash commands are there when you want them:
+Just ask. The plugin's skills tell Claude when and how to use the `reso-plugin` command that the plugin puts on Claude's PATH, so plain requests work in any session. The slash commands are there when you want them:
 
 ```text
-/reso_plugin:setup                # add an MLS, or replace its credentials
-/reso_plugin:use                  # pick the active MLS from a list
-/reso_plugin:use CRMLS            # or choose by name
-/reso_plugin:use list             # see your MLSs, which one is active, and when tokens expire
-/reso_plugin:use check            # check that every MLS is working
-/reso_plugin:use remove ACTRIS    # remove one (Claude asks you to confirm first)
-/reso_plugin:debug on             # show every request sent to the MLS (see Debug mode)
-/reso_plugin:update               # update the plugin
-/reso_plugin:search …             # ask a question about listings (plain requests do this too)
+/reso-plugin:setup                # add an MLS, or replace its credentials
+/reso-plugin:use                  # pick the active MLS from a list
+/reso-plugin:use CRMLS            # or choose by name
+/reso-plugin:use list             # see your MLSs, which one is active, and when tokens expire
+/reso-plugin:use check            # check that every MLS is working
+/reso-plugin:use remove ACTRIS    # remove one (Claude asks you to confirm first)
+/reso-plugin:debug on             # show every request sent to the MLS (see Debug mode)
+/reso-plugin:update               # update the plugin
+/reso-plugin:search …             # ask a question about listings (plain requests do this too)
 ```
 
 Plain requests like "switch to CRMLS", "which MLS am I using?", "are all my MLSs working?", "add another MLS" or "remove ACTRIS" work too.
 
-Claude Code asks your permission the first time Claude runs an `reso_plugin` command in a session, unless a skill already allowed it. To stop being asked, add `"Bash(reso_plugin *)"` to `permissions.allow` in `~/.claude/settings.json`.
+Claude Code asks your permission the first time Claude runs an `reso-plugin` command in a session, unless a skill already allowed it. To stop being asked, add `"Bash(reso-plugin *)"` to `permissions.allow` in `~/.claude/settings.json`.
 
 ### Standing filters
 
@@ -120,16 +120,16 @@ An MLS can carry **standing filters** that are added to every query sent to it. 
 On cdl-crmls-bo, only show listings from CRMLS
 ```
 
-Claude turns that into `OriginatingSystemName eq 'CRMLS'` and runs `reso_plugin filter add`. Before the filter is saved, it's checked against the MLS's metadata (field names, and enum values) and the live feed (the MLS must accept it, and it must match some listings), and you see how many listings it leaves. You can add several; they're ANDed together.
+Claude turns that into `OriginatingSystemName eq 'CRMLS'` and runs `reso-plugin filter add`. Before the filter is saved, it's checked against the MLS's metadata (field names, and enum values) and the live feed (the MLS must accept it, and it must match some listings), and you see how many listings it leaves. You can add several; they're ANDed together.
 
 
 ## Updating
 
-Type `/reso_plugin:update`, or ask "update my MLS app". Claude asks Claude Code to install the newest version of the plugin, installs anything new it needs, checks your setup, and tells you in plain words what's new, based on the [CHANGELOG](CHANGELOG.md). Then type `/reload-plugins` to start using it.
+Type `/reso-plugin:update`, or ask "update my MLS app". Claude asks Claude Code to install the newest version of the plugin, installs anything new it needs, checks your setup, and tells you in plain words what's new, based on the [CHANGELOG](CHANGELOG.md). Then type `/reload-plugins` to start using it.
 
 To get new versions automatically instead: type `/plugin`, open **Marketplaces**, choose **danwoolley**, and turn on auto-update.
 
-From a terminal: `claude plugin marketplace update danwoolley`, then `claude plugin update reso_plugin@danwoolley`.
+From a terminal: `claude plugin marketplace update danwoolley`, then `claude plugin update reso-plugin@danwoolley`.
 
 Your MLS connections are stored outside the plugin, so updating never touches them.
 
@@ -143,14 +143,14 @@ The plugin replaces [reso_cli](https://github.com/danwoolley/reso_cli), which wi
 What's different:
 
 - **No clone to keep.** The plugin works in every Claude Code session, in any folder. Updates come through Claude Code instead of `git pull`.
-- **Slash commands have a prefix:** `/mls-setup` is now `/reso_plugin:setup`, and the same goes for `/reso_plugin:use`, `/reso_plugin:debug` and `/reso_plugin:update`. The query skill is `/reso_plugin:search`.
-- **The command is `reso_plugin`, not `./reso_cli`:** for example `reso_plugin search Property --eq City=Irvine`. `reso_plugin list` lists your MLSs (`reso_plugin mls` works too).
+- **Slash commands have a prefix:** `/mls-setup` is now `/reso-plugin:setup`, and the same goes for `/reso-plugin:use`, `/reso-plugin:debug` and `/reso-plugin:update`. The query skill is `/reso-plugin:search`.
+- **The command is `reso-plugin`, not `./reso_cli`:** for example `reso-plugin search Property --eq City=Irvine`. `reso-plugin list` lists your MLSs (`reso-plugin mls` works too).
 - **Feedback** stars and comments go to this repo.
 
 You can keep both installed while you switch over. To avoid having two sets of MLS skills in sessions started in your reso_cli folder, turn the plugin off there by adding this to `~/reso_cli/.claude/settings.local.json`:
 
 ```json
-{ "enabledPlugins": { "reso_plugin@danwoolley": false } }
+{ "enabledPlugins": { "reso-plugin@danwoolley": false } }
 ```
 
 
@@ -160,7 +160,7 @@ The plugin runs only on your computer, so its author can't see who uses it. Afte
 
 Both go through your own GitHub account, and nothing is sent unless you choose it. If the [GitHub CLI](https://cli.github.com) (`gh`) is installed and signed in, Claude stars or posts for you. Otherwise it opens the page in your browser and, for a comment, copies the text so you can paste it. A comment is public, and Claude shows you the exact text before posting. It never includes your endpoint or credentials.
 
-From a terminal: `reso_plugin feedback star`, `reso_plugin feedback comment "Working with CRMLS"`, or `reso_plugin feedback off` to stop the offer.
+From a terminal: `reso-plugin feedback star`, `reso-plugin feedback comment "Working with CRMLS"`, or `reso-plugin feedback off` to stop the offer.
 
 
 ## Where your credentials are stored
@@ -169,65 +169,65 @@ MLS connections are saved in **`~/.config/reso_plugin/mls.yml`** (or under `$XDG
 
 You don't need to edit this file. If you want to see its format, look at [`config/mls.yml.example`](config/mls.yml.example).
 
-For MLSs that sign in with a client ID and secret, the plugin also saves the temporary access token the server hands back, in a `tokens` folder next to that file (also readable only by your user account). Later commands reuse it until it expires instead of signing in every time, which makes each command noticeably faster. If the server stops accepting a saved token, the plugin signs in again on its own. `reso_plugin test` always signs in afresh, and removing an MLS or replacing its credentials deletes its saved token.
+For MLSs that sign in with a client ID and secret, the plugin also saves the temporary access token the server hands back, in a `tokens` folder next to that file (also readable only by your user account). Later commands reuse it until it expires instead of signing in every time, which makes each command noticeably faster. If the server stops accepting a saved token, the plugin signs in again on its own. `reso-plugin test` always signs in afresh, and removing an MLS or replacing its credentials deletes its saved token.
 
 A few things to know:
 
-- **Pasted credentials become part of your Claude conversation.** That's normally fine for MLS API keys. If you'd rather keep a secret out of the chat, use a Postman collection, or run `reso_plugin add` yourself in a terminal (see below).
+- **Pasted credentials become part of your Claude conversation.** That's normally fine for MLS API keys. If you'd rather keep a secret out of the chat, use a Postman collection, or run `reso-plugin add` yourself in a terminal (see below).
 - Claude never prints saved secrets, and the plugin's guard hook stops Claude from reading the config folder (or reso_cli's), with its file tools or with shell commands.
-- **Bearer tokens often expire** (sometimes daily). When a token contains its expiry date, as most do, `/reso_plugin:use list` (or `reso_plugin list`) shows when it expires. To replace an expired token, run `/reso_plugin:setup` again with a fresh one and choose to replace the existing entry. OAuth2 client credentials renew automatically.
-- **Check all your MLSs at once** by asking Claude "are all my MLSs working?" (or running `reso_plugin test --all`). You get one line per MLS, showing whether it works and, if not, why: credentials rejected, token expired, or can't connect.
+- **Bearer tokens often expire** (sometimes daily). When a token contains its expiry date, as most do, `/reso-plugin:use list` (or `reso-plugin list`) shows when it expires. To replace an expired token, run `/reso-plugin:setup` again with a fresh one and choose to replace the existing entry. OAuth2 client credentials renew automatically.
+- **Check all your MLSs at once** by asking Claude "are all my MLSs working?" (or running `reso-plugin test --all`). You get one line per MLS, showing whether it works and, if not, why: credentials rejected, token expired, or can't connect.
 
 ### Without Claude
 
-The `reso_plugin` command is on Claude's PATH, not your shell's. To use it from a terminal, run it by its full path. Ask Claude "where is the reso_plugin command?", or find it under `~/.claude/plugins/cache/danwoolley/reso_plugin/<version>/bin/reso_plugin`. A handy alias:
+The `reso-plugin` command is on Claude's PATH, not your shell's. To use it from a terminal, run it by its full path. Ask Claude "where is the reso-plugin command?", or find it under `~/.claude/plugins/cache/danwoolley/reso-plugin/<version>/bin/reso-plugin`. A handy alias:
 
 ```bash
-alias reso_plugin="$(ls -d ~/.claude/plugins/cache/danwoolley/reso_plugin/*/bin/reso_plugin | sort -V | tail -1)"
+alias reso-plugin="$(ls -d ~/.claude/plugins/cache/danwoolley/reso-plugin/*/bin/reso-plugin | sort -V | tail -1)"
 ```
 
 Then:
 
 ```bash
-reso_plugin doctor         # check that everything is in place, and how to fix what isn't
-reso_plugin setup          # install the plugin's Ruby gems (the plugin normally does this itself)
+reso-plugin doctor         # check that everything is in place, and how to fix what isn't
+reso-plugin setup          # install the plugin's Ruby gems (the plugin normally does this itself)
 
 # Bearer token
-reso_plugin add "My MLS" --endpoint https://api.my-mls.com/odata --token YOUR_TOKEN
+reso-plugin add "My MLS" --endpoint https://api.my-mls.com/odata --token YOUR_TOKEN
 
 # OAuth2 client credentials (add --scope SCOPE only if your MLS requires one)
-reso_plugin add "My MLS" --endpoint https://api.my-mls.com/odata \
+reso-plugin add "My MLS" --endpoint https://api.my-mls.com/odata \
   --token-url https://auth.my-mls.com/oauth2/token --client-id YOUR_ID --client-secret YOUR_SECRET
 
 # From a Postman collection
-reso_plugin postman ~/Downloads/MyMLS.postman_collection.json           # see which auth setups it contains
-reso_plugin add "My MLS" --from-postman ~/Downloads/MyMLS.postman_collection.json --postman-auth "AUTH NAME"
+reso-plugin postman ~/Downloads/MyMLS.postman_collection.json           # see which auth setups it contains
+reso-plugin add "My MLS" --from-postman ~/Downloads/MyMLS.postman_collection.json --postman-auth "AUTH NAME"
 
-reso_plugin test           # check that the active MLS accepts your credentials
-reso_plugin test --all     # check every MLS
-reso_plugin list           # list your MLSs
-reso_plugin use "My MLS"   # switch
-reso_plugin remove "My MLS"
+reso-plugin test           # check that the active MLS accepts your credentials
+reso-plugin test --all     # check every MLS
+reso-plugin list           # list your MLSs
+reso-plugin use "My MLS"   # switch
+reso-plugin remove "My MLS"
 
-reso_plugin filter add "OriginatingSystemName eq 'CRMLS'" --mls cdl-crmls-bo
-reso_plugin filter values OriginatingSystemName   # see the values in use
-reso_plugin filter list                           # numbered, for 'filter remove N'
-reso_plugin filter test                           # re-check them all against the live feed
+reso-plugin filter add "OriginatingSystemName eq 'CRMLS'" --mls cdl-crmls-bo
+reso-plugin filter values OriginatingSystemName   # see the values in use
+reso-plugin filter list                           # numbered, for 'filter remove N'
+reso-plugin filter test                           # re-check them all against the live feed
 ```
 
 
 ## Uninstalling
 
-Type `/plugin`, open **Installed**, choose **reso_plugin** and uninstall it (or run `claude plugin uninstall reso_plugin@danwoolley`). That removes the plugin and its installed gems. Your MLS connections in `~/.config/reso_plugin` and the cache in `~/.cache/reso_plugin` are kept, in case you reinstall. Delete those folders yourself if you no longer want them.
+Type `/plugin`, open **Installed**, choose **reso_plugin** and uninstall it (or run `claude plugin uninstall reso-plugin@danwoolley`). That removes the plugin and its installed gems. Your MLS connections in `~/.config/reso_plugin` and the cache in `~/.cache/reso_plugin` are kept, in case you reinstall. Delete those folders yourself if you no longer want them.
 
 
 ## How it's built
 
 | Part | What it does |
 |---|---|
-| `bin/reso_plugin` | The command Claude runs. Claude Code puts the plugin's `bin/` folder on the PATH of Claude's Bash tool. It finds a suitable Ruby (including Homebrew's on macOS) and runs reso_cli's code with the plugin's gems. |
+| `bin/reso-plugin` | The command Claude runs. Claude Code puts the plugin's `bin/` folder on the PATH of Claude's Bash tool. It finds a suitable Ruby (including Homebrew's on macOS) and runs reso_cli's code with the plugin's gems. |
 | `skills/` | `search` (when and how to query, query strategy, and the RESO field reference), `setup`, `use`, `debug` and `update`. |
-| `hooks/session-start` | When a session starts, installs the Ruby gems if they're missing (into the plugin's data folder, which survives updates) and points `reso_plugin` at them. |
+| `hooks/session-start` | When a session starts, installs the Ruby gems if they're missing (into the plugin's data folder, which survives updates) and points `reso-plugin` at them. |
 | `hooks/guard` | Before each file or shell tool call, blocks reading the MLS config folders (the plugin's and reso_cli's) and the pages built for your browser. reso_cli used project permission rules for this; a plugin can't ship those, so a hook does the job. |
 | `lib/`, `libexec/` | reso_cli's code. RESO Web API access comes from the [reso_transport](https://github.com/danwoolley/reso_transport) gem, which reso_cli uses too. |
 
@@ -261,8 +261,8 @@ Some MLSs issue photo links that expire after about an hour (CRMLS through Trest
 From the shell:
 
 ```bash
-reso_plugin photos OC26210043                        # MLS number or ListingKey; opens your browser
-reso_plugin photos OC26210043 --output ~/Desktop/85-sedgewick.html --no-open
+reso-plugin photos OC26210043                        # MLS number or ListingKey; opens your browser
+reso-plugin photos OC26210043 --output ~/Desktop/85-sedgewick.html --no-open
 ```
 
 ### Viewing a listing's full details
@@ -286,8 +286,8 @@ If the seller asked that the address not be shown online, the street address and
 From the shell:
 
 ```bash
-reso_plugin details OC26210043                       # MLS number or ListingKey; opens your browser
-reso_plugin details OC26210043 --output ~/Desktop/85-sedgewick.html --no-open
+reso-plugin details OC26210043                       # MLS number or ListingKey; opens your browser
+reso-plugin details OC26210043 --output ~/Desktop/85-sedgewick.html --no-open
 ```
 
 ### Comparable sales (comps)
@@ -313,8 +313,8 @@ Comps are recent closed sales of the same type of home (e.g. single-family vs co
 From the shell:
 
 ```bash
-reso_plugin comps OC26210043
-reso_plugin comps OC26210043 --months 12 --radius 2 --max 15
+reso-plugin comps OC26210043
+reso-plugin comps OC26210043 --months 12 --radius 2 --max 15
 ```
 
 ### Comparing two feeds
@@ -351,10 +351,10 @@ The plugin pulls the matching listings from both feeds, matches them by MLS numb
 From the shell:
 
 ```bash
-reso_plugin compare OC26210043 --mls CRMLS --mls CDL
-reso_plugin compare-report --mls CDL --mls CRMLS --eq City=Irvine --eq StandardStatus=Active \
+reso-plugin compare OC26210043 --mls CRMLS --mls CDL
+reso-plugin compare-report --mls CDL --mls CRMLS --eq City=Irvine --eq StandardStatus=Active \
   --output irvine-report.md --save-data irvine-data
-reso_plugin compare-report --mls CDL --mls CRMLS --ids OC26210043,OC26219911    # or --ids-file ids.txt
+reso-plugin compare-report --mls CDL --mls CRMLS --ids OC26210043,OC26219911    # or --ids-file ids.txt
 ```
 
 **Speed and listing quality, in one HTML report:**
@@ -378,9 +378,9 @@ The first MLS you name is the baseline. Only listings both MLSs have are compare
 From the shell:
 
 ```bash
-reso_plugin mls-report --mls CRMLS --mls CDL --eq City=Irvine --top 5 --prompt "five recently updated Irvine listings"
-reso_plugin settings drive-folder "$HOME/Library/CloudStorage/GoogleDrive-you@example.com/My Drive/MLS Reports"
-reso_plugin copy-report                 # the newest report's PDF; or give a file path (--with-html adds the HTML)
+reso-plugin mls-report --mls CRMLS --mls CDL --eq City=Irvine --top 5 --prompt "five recently updated Irvine listings"
+reso-plugin settings drive-folder "$HOME/Library/CloudStorage/GoogleDrive-you@example.com/My Drive/MLS Reports"
+reso-plugin copy-report                 # the newest report's PDF; or give a file path (--with-html adds the HTML)
 ```
 
 ### Saving results to a file
@@ -401,19 +401,19 @@ save those results to comps.csv
 - **"All" means every match.** Claude follows every page of results, up to 10,000 records by default. For bigger exports, Claude tells you how many records match and asks before raising the limit.
 - **Busy servers are handled.** If the MLS throttles requests (HTTP 429) or is briefly unavailable (502/503/504), the plugin waits and retries, up to 4 attempts, honoring the server's `Retry-After` header, so a long export doesn't fail halfway through.
 - **Files are saved in the folder you started Claude Code in**, unless you name another location. Claude tells you the full path and how many records were saved.
-- The file has exactly what the MLS returned. Claude has the `reso_plugin` command write it directly instead of copying results through the chat.
+- The file has exactly what the MLS returned. Claude has the `reso-plugin` command write it directly instead of copying results through the chat.
 
 From the shell, add `--output FILE` to `search` or `get` (and `--all` for every page):
 
 ```bash
-reso_plugin search Property --eq City=Irvine --eq StandardStatus=Active --all --output irvine-active.csv
-reso_plugin search Property --eq City=Irvine --top 100 --output irvine.json
-reso_plugin get Property 412212140 --output listing.json
+reso-plugin search Property --eq City=Irvine --eq StandardStatus=Active --all --output irvine-active.csv
+reso-plugin search Property --eq City=Irvine --top 100 --output irvine.json
+reso-plugin get Property 412212140 --output listing.json
 ```
 
 ### Debug mode
 
-Type `/reso_plugin:debug on`, or ask Claude to "turn debug on", to see exactly what is sent to the MLS. After each answer Claude then shows a report for every command it ran:
+Type `/reso-plugin:debug on`, or ask Claude to "turn debug on", to see exactly what is sent to the MLS. After each answer Claude then shows a report for every command it ran:
 
 ---
 
@@ -429,7 +429,7 @@ Type `/reso_plugin:debug on`, or ask Claude to "turn debug on", to see exactly w
 
 ---
 
-Each request shows what it was (sign-in, metadata, query, count, photos, next page), its HTTP status (✅ success, ⚠️ busy and retried, ❌ error), the round trip in milliseconds, the records returned and the total matching when the server reports it, fields per record, whether more pages are available, and the response size. Below the table is each URL sent, with its percent-encoding undone so the filters are readable. Rate-limit headers, when the MLS sends them, appear under their URL. The summary line estimates how many tokens the command's printed output adds to Claude's context, at about 3.5 characters per token. Response bodies are never shown, and credentials in URLs are replaced with REDACTED. Debug mode is off by default and stays on until you turn it off with `/reso_plugin:debug off`.
+Each request shows what it was (sign-in, metadata, query, count, photos, next page), its HTTP status (✅ success, ⚠️ busy and retried, ❌ error), the round trip in milliseconds, the records returned and the total matching when the server reports it, fields per record, whether more pages are available, and the response size. Below the table is each URL sent, with its percent-encoding undone so the filters are readable. Rate-limit headers, when the MLS sends them, appear under their URL. The summary line estimates how many tokens the command's printed output adds to Claude's context, at about 3.5 characters per token. Response bodies are never shown, and credentials in URLs are replaced with REDACTED. Debug mode is off by default and stays on until you turn it off with `/reso-plugin:debug off`.
 
 ### Keeping listing content out of the AI conversation
 
@@ -453,44 +453,44 @@ Every RESO server publishes a metadata document describing its resources (Proper
 - **Never expires on its own:** if an MLS adds or changes fields or resources, ask Claude to "refresh the MLS metadata", or run:
 
   ```bash
-  reso_plugin refresh          # re-download the active MLS's metadata now
-  reso_plugin refresh --all    # clear every MLS's cache; each is downloaded again when next used
+  reso-plugin refresh          # re-download the active MLS's metadata now
+  reso-plugin refresh --all    # clear every MLS's cache; each is downloaded again when next used
   ```
 
-The cache never holds credentials, and `reso_plugin resources` and `fields` can be answered from it without contacting the server. So to check that an MLS still accepts your credentials, use `reso_plugin test`, which always makes a live, authenticated request.
+The cache never holds credentials, and `reso-plugin resources` and `fields` can be answered from it without contacting the server. So to check that an MLS still accepts your credentials, use `reso-plugin test`, which always makes a live, authenticated request.
 
 
 ## CLI commands
 
-  - `reso_plugin resources` -- discover what the MLS exposes
-  - `reso_plugin fields RESOURCE [--match PATTERN]` -- list/search field names
-  - `reso_plugin search RESOURCE [filters]` -- query with structured or raw OData filters; add `--output FILE` to save results (`.csv` or JSON), `--all` for every page, `--max N` to cap `--all` (default 10,000)
-  - `reso_plugin get RESOURCE KEY` -- fetch a single record (`--output FILE` to save it)
+  - `reso-plugin resources` -- discover what the MLS exposes
+  - `reso-plugin fields RESOURCE [--match PATTERN]` -- list/search field names
+  - `reso-plugin search RESOURCE [filters]` -- query with structured or raw OData filters; add `--output FILE` to save results (`.csv` or JSON), `--all` for every page, `--max N` to cap `--all` (default 10,000)
+  - `reso-plugin get RESOURCE KEY` -- fetch a single record (`--output FILE` to save it)
   - `search` and `get` leave remarks, photo links and virtual tours out of printed results; add `--include-protected` to print them
-  - `reso_plugin count RESOURCE [filters]` -- count matching records
-  - `reso_plugin list` -- list configured MLSs (credentials are never printed)
-  - `reso_plugin use NAME` -- switch the active MLS
-  - `reso_plugin add NAME [options]` -- add an MLS connection (`reso_plugin add --help` for options)
-  - `reso_plugin remove NAME` -- remove an MLS connection, with its standing filters, cached metadata and saved access token (unless another connection uses the same file) and cached comps pages
-  - `reso_plugin rename OLD NEW` -- rename an MLS connection (endpoint and credentials unchanged)
-  - `reso_plugin filter [list|add|remove|clear|test|values] [--mls NAME]` -- manage an MLS's standing filters, ANDed into every query to it (see [Standing filters](#standing-filters))
-  - `reso_plugin test [--all]` -- make a live, authenticated request to the active MLS (or every MLS, one result each)
-  - `reso_plugin refresh [--all]` -- re-download the active MLS's metadata (or clear every cached copy)
-  - `reso_plugin photos LISTING_ID` -- open a photo slideshow for a listing (`--output FILE.html`, `--no-open`)
-  - `reso_plugin details LISTING_ID` -- open a full listing details page: photos, key facts, map and every field (`--output FILE.html`, `--no-open`)
-  - `reso_plugin comps LISTING_ID` -- comparable recent sales with a value range, map and table, linked to each listing's details page (`--months`, `--radius`, `--max`, `--output`, `--no-open`, `--no-details`)
-  - `reso_plugin compare LISTING_ID --mls A --mls B` -- compare one listing between two MLS connections, field by field
-  - `reso_plugin compare-report --mls A --mls B (filters | --ids … | --ids-file FILE)` -- compare many listings and write a Markdown report (`--output`, `--max`, `--save-data`)
-  - `reso_plugin mls-report --mls A --mls B (filters)` -- run the same query on both, time each round trip, and write an HTML report with the query URLs, which was faster, and a diff per listing (`--top`, `--orderby`, `--prompt`, `--output`, `--no-open`)
-  - `reso_plugin copy-report [FILE | latest]` -- copy a report's PDF to your Drive folder (`--to FOLDER`, `--with-html`); `reso_plugin settings drive-folder PATH` sets the folder
-  - `reso_plugin debug [on|off]` -- show or switch debug mode, which prints a Markdown report on stderr after each command with every request's URL, status, round trip, records returned and size (`RESO_CLI_DEBUG=1` or `0` overrides it for one command)
-  - `reso_plugin postman FILE` -- show the auth setups in a Postman collection (secrets are never printed)
-  - `reso_plugin setup` -- install the plugin's Ruby gems (the SessionStart hook normally does this)
-  - `reso_plugin feedback [status|star|comment TEXT|off|on]` -- star the plugin on GitHub, or comment on the discussion of MLSs where it works, through your GitHub account (`gh` if it's signed in, otherwise your browser)
-  - `reso_plugin update` -- update the plugin through Claude Code, show what's new from the CHANGELOG, install any new gems, then run `doctor --offline` (in a git checkout, `git pull` instead)
-  - `reso_plugin doctor` -- check Ruby, gems, MLS config, cache folder and Chrome, and test each MLS connection, with how to fix anything missing (`--offline` skips the connection tests)
+  - `reso-plugin count RESOURCE [filters]` -- count matching records
+  - `reso-plugin list` -- list configured MLSs (credentials are never printed)
+  - `reso-plugin use NAME` -- switch the active MLS
+  - `reso-plugin add NAME [options]` -- add an MLS connection (`reso-plugin add --help` for options)
+  - `reso-plugin remove NAME` -- remove an MLS connection, with its standing filters, cached metadata and saved access token (unless another connection uses the same file) and cached comps pages
+  - `reso-plugin rename OLD NEW` -- rename an MLS connection (endpoint and credentials unchanged)
+  - `reso-plugin filter [list|add|remove|clear|test|values] [--mls NAME]` -- manage an MLS's standing filters, ANDed into every query to it (see [Standing filters](#standing-filters))
+  - `reso-plugin test [--all]` -- make a live, authenticated request to the active MLS (or every MLS, one result each)
+  - `reso-plugin refresh [--all]` -- re-download the active MLS's metadata (or clear every cached copy)
+  - `reso-plugin photos LISTING_ID` -- open a photo slideshow for a listing (`--output FILE.html`, `--no-open`)
+  - `reso-plugin details LISTING_ID` -- open a full listing details page: photos, key facts, map and every field (`--output FILE.html`, `--no-open`)
+  - `reso-plugin comps LISTING_ID` -- comparable recent sales with a value range, map and table, linked to each listing's details page (`--months`, `--radius`, `--max`, `--output`, `--no-open`, `--no-details`)
+  - `reso-plugin compare LISTING_ID --mls A --mls B` -- compare one listing between two MLS connections, field by field
+  - `reso-plugin compare-report --mls A --mls B (filters | --ids … | --ids-file FILE)` -- compare many listings and write a Markdown report (`--output`, `--max`, `--save-data`)
+  - `reso-plugin mls-report --mls A --mls B (filters)` -- run the same query on both, time each round trip, and write an HTML report with the query URLs, which was faster, and a diff per listing (`--top`, `--orderby`, `--prompt`, `--output`, `--no-open`)
+  - `reso-plugin copy-report [FILE | latest]` -- copy a report's PDF to your Drive folder (`--to FOLDER`, `--with-html`); `reso-plugin settings drive-folder PATH` sets the folder
+  - `reso-plugin debug [on|off]` -- show or switch debug mode, which prints a Markdown report on stderr after each command with every request's URL, status, round trip, records returned and size (`RESO_CLI_DEBUG=1` or `0` overrides it for one command)
+  - `reso-plugin postman FILE` -- show the auth setups in a Postman collection (secrets are never printed)
+  - `reso-plugin setup` -- install the plugin's Ruby gems (the SessionStart hook normally does this)
+  - `reso-plugin feedback [status|star|comment TEXT|off|on]` -- star the plugin on GitHub, or comment on the discussion of MLSs where it works, through your GitHub account (`gh` if it's signed in, otherwise your browser)
+  - `reso-plugin update` -- update the plugin through Claude Code, show what's new from the CHANGELOG, install any new gems, then run `doctor --offline` (in a git checkout, `git pull` instead)
+  - `reso-plugin doctor` -- check Ruby, gems, MLS config, cache folder and Chrome, and test each MLS connection, with how to fix anything missing (`--offline` skips the connection tests)
 
-File paths can be relative to the folder you run `reso_plugin` from, e.g. `reso_plugin postman MyMLS.json`.
+File paths can be relative to the folder you run `reso-plugin` from, e.g. `reso-plugin postman MyMLS.json`.
 
 
 ## Development
@@ -515,7 +515,7 @@ Anyone can work on the plugin. The usual flow, with Claude Code doing most of th
    ```
 
 3. **Ask Claude for the change** in plain words, e.g. "add a `--year-built` option to comps" or "the details page shows the wrong lot size; fix it and add a test". Where things live:
-   - `lib/` holds the command's Ruby code, and `libexec/` holds the scripts behind `reso_plugin` and `reso_plugin update`;
+   - `lib/` holds the command's Ruby code, and `libexec/` holds the scripts behind `reso-plugin` and `reso-plugin update`;
    - `skills/` tells Claude when and how to use the command, so update the matching `SKILL.md` when a command or option changes;
    - `hooks/` holds the SessionStart and guard hooks;
    - `test/` holds the tests. Add or update a test with every change.
@@ -535,7 +535,7 @@ Anyone can work on the plugin. The usual flow, with Claude Code doing most of th
    claude --plugin-dir /path/to/your/clone
    ```
 
-   After editing skills or hooks, type `/reload-plugins` in that session to pick up the changes. Code changes under `lib/` take effect on the next `reso_plugin` command.
+   After editing skills or hooks, type `/reload-plugins` in that session to pick up the changes. Code changes under `lib/` take effect on the next `reso-plugin` command.
 
 6. **Commit and open a pull request.** Commit in small steps with messages that say what changed and why, push the branch, and open a pull request against `main`:
 
@@ -553,7 +553,7 @@ Anyone can work on the plugin. The usual flow, with Claude Code doing most of th
    - add a section for that version at the top of [CHANGELOG.md](CHANGELOG.md), in plain words for users;
    - commit and push both to `main`.
 
-   Claude Code only sees a new version when `version` changes, so a release without the bump reaches no one. Users then get it through `/reso_plugin:update`, `claude plugin update reso_plugin@danwoolley`, or auto-update, and `/reso_plugin:update` shows them your CHANGELOG section.
+   Claude Code only sees a new version when `version` changes, so a release without the bump reaches no one. Users then get it through `/reso-plugin:update`, `claude plugin update reso-plugin@danwoolley`, or auto-update, and `/reso-plugin:update` shows them your CHANGELOG section.
 
 
 ## Running tests
@@ -567,7 +567,7 @@ The tests run offline in under a minute. They use a throwaway config file and fa
 
 - the guard hook: which file and shell tool calls it blocks, through symlinks and relative paths, and what it lets through
 - the SessionStart hook: passing the data folder to Claude's Bash tool, and never failing a session
-- `reso_plugin update`, both through Claude Code's plugin manager (with a fake `claude` command) and in a git checkout
+- `reso-plugin update`, both through Claude Code's plugin manager (with a fake `claude` command) and in a git checkout
 - copying reso_cli's connections on first use, exactly once, with private permissions, and never changing reso_cli's files
 
 To try a checkout in Claude Code without installing it: `claude --plugin-dir /path/to/reso_plugin`. `claude plugin validate .` checks the manifests.

@@ -1,7 +1,7 @@
 require "test_helper"
 require "socket"
 
-# Debug mode: `reso_plugin debug on|off` and the box of request details printed after a command
+# Debug mode: `reso-plugin debug on|off` and the box of request details printed after a command
 class DebugTest < Minitest::Test
   include CliHelper
 
@@ -63,7 +63,7 @@ class DebugTest < Minitest::Test
     add_bearer("A", endpoint: "#{base}/odata")
     result = cli("search", "Property", "--eq", "City=Irvine", "--top", "2")
     assert result.success?, result.stderr
-    refute_includes result.stderr, "reso_plugin debug"
+    refute_includes result.stderr, "reso-plugin debug"
   end
 
   def test_box_after_a_search
@@ -110,7 +110,7 @@ class DebugTest < Minitest::Test
     add_bearer("A", endpoint: "#{base}/odata")
     cli("debug", "on")
     result = cli("count", "Property", env: { "RESO_CLI_DEBUG" => "0" })
-    refute_includes result.stderr, "reso_plugin debug"
+    refute_includes result.stderr, "reso-plugin debug"
   end
 
   def test_redacts_credentials_in_urls

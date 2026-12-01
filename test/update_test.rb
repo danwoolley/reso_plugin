@@ -2,7 +2,7 @@ require "test_helper"
 require "pty"
 require "timeout"
 
-# `reso_plugin update` in a git checkout of the plugin: pull the latest version, install new gems,
+# `reso-plugin update` in a git checkout of the plugin: pull the latest version, install new gems,
 # run doctor. Each test makes an "upstream" clone of this repo and a "user" clone of that,
 # entirely offline. (plugin_update_test.rb covers copies installed as a Claude Code plugin.)
 class UpdateTest < Minitest::Test
@@ -15,7 +15,7 @@ class UpdateTest < Minitest::Test
     git(@tmpdir, "clone", "-q", APP_ROOT, @upstream)
     git(@upstream, "checkout", "-q", "-B", "main")
     # Use this working copy's wrapper and doctor, so uncommitted changes are what's tested
-    %w[bin/reso_plugin libexec/git-update libexec/plugin-update].each do |file|
+    %w[bin/reso-plugin libexec/git-update libexec/plugin-update].each do |file|
       FileUtils.mkdir_p(File.dirname(File.join(@upstream, file)))
       FileUtils.cp(File.join(APP_ROOT, file), File.join(@upstream, file))
     end
@@ -59,7 +59,7 @@ class UpdateTest < Minitest::Test
   end
 
   def update(dir = @user)
-    out, err, status = Open3.capture3(env, File.join(dir, "bin", "reso_plugin"), "update", chdir: @tmpdir)
+    out, err, status = Open3.capture3(env, File.join(dir, "bin", "reso-plugin"), "update", chdir: @tmpdir)
     CliHelper::Result.new(out, err, status)
   end
 
@@ -81,7 +81,7 @@ class UpdateTest < Minitest::Test
     assert_includes result.stdout, "The README changed. To see how: git diff #{before} #{head(@user)} -- README.md"
     refute_match(/CHANGELOG changed/, result.stdout)
     refute_match(/skills or hooks changed/, result.stdout)
-    assert_match(/^reso_plugin doctor$/, result.stdout)
+    assert_match(/^reso-plugin doctor$/, result.stdout)
     assert_match(/✓ Ruby gems: installed/, result.stdout)
   end
 
@@ -94,7 +94,7 @@ class UpdateTest < Minitest::Test
     output = +""
     status = nil
     pager = "echo PAGER-RAN; cat >/dev/null"
-    PTY.spawn(env.merge("GIT_PAGER" => pager, "PAGER" => pager), File.join(@user, "bin", "reso_plugin"), "update",
+    PTY.spawn(env.merge("GIT_PAGER" => pager, "PAGER" => pager), File.join(@user, "bin", "reso-plugin"), "update",
               chdir: @tmpdir) do |reader, _writer, pid|
       Timeout.timeout(120) do
         loop { output << reader.readpartial(4096) }
@@ -107,7 +107,7 @@ class UpdateTest < Minitest::Test
     assert status.success?, output
     refute_includes output, "PAGER-RAN"
     assert_includes output, "  - Add a new feature"
-    assert_includes output, "reso_plugin doctor"
+    assert_includes output, "reso-plugin doctor"
   end
 
   def test_says_when_already_up_to_date

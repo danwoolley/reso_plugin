@@ -55,7 +55,7 @@ module ResoCli
   end
   CONFIG_HEADER      = <<~YAML
     # MLS plugin connections. Contains credentials: don't commit or share this file.
-    # Managed by `reso_plugin add / use / remove` (or /reso_plugin:setup and /reso_plugin:use in Claude Code).
+    # Managed by `reso-plugin add / use / remove` (or /reso-plugin:setup and /reso-plugin:use in Claude Code).
   YAML
 
   # The metadata cache file's id for a connection: a hash of its endpoint and the parts of its
@@ -140,10 +140,10 @@ module ResoCli
       when "debug"     then cmd_debug(args)
       when "doctor"    then exit Doctor.run(args)
       when "feedback"  then cmd_feedback(args)
-      when "update"    then abort "Run updates through the wrapper: bin/reso_plugin update"
+      when "update"    then abort "Run updates through the wrapper: bin/reso-plugin update"
       when "help", nil, "-h", "--help" then cmd_help
       else
-        abort "Unknown command: #{command}. Run 'reso_plugin help' for usage."
+        abort "Unknown command: #{command}. Run 'reso-plugin help' for usage."
       end
     rescue ResoTransport::AccessDenied => e
       abort "Error: #{e.message}"
@@ -175,7 +175,7 @@ module ResoCli
       @config ||= begin
         name = active_mls_name
         entry = mls_entries[name]
-        abort "Active MLS '#{name}' is not defined. Run 'reso_plugin list' to list MLSs." unless entry
+        abort "Active MLS '#{name}' is not defined. Run 'reso-plugin list' to list MLSs." unless entry
         symbolize(entry)
       end
     end
@@ -214,7 +214,7 @@ module ResoCli
 
     def mls_entries(require_any: true)
       entries = config_file["mls"]
-      abort "No MLSs configured yet. Run /reso_plugin:setup in Claude Code (or 'reso_plugin add') to add one." if require_any && entries.empty?
+      abort "No MLSs configured yet. Run /reso-plugin:setup in Claude Code (or 'reso-plugin add') to add one." if require_any && entries.empty?
       entries
     end
 
@@ -224,7 +224,7 @@ module ResoCli
       name = config_file["active"]
       return name if name && mls_entries.key?(name)
       return mls_entries.keys.first if mls_entries.size == 1
-      abort "No active MLS set. Choose one with 'reso_plugin use NAME' (see 'reso_plugin list')."
+      abort "No active MLS set. Choose one with 'reso-plugin use NAME' (see 'reso-plugin list')."
     end
 
     def find_mls_name(query)
@@ -360,7 +360,7 @@ module ResoCli
     # List configured MLSs (never prints credentials)
     def cmd_mls(_args)
       entries = mls_entries(require_any: false)
-      warn "No MLSs configured yet. Run /reso_plugin:setup in Claude Code (or 'reso_plugin add') to add one." if entries.empty?
+      warn "No MLSs configured yet. Run /reso-plugin:setup in Claude Code (or 'reso-plugin add') to add one." if entries.empty?
       active = entries.empty? ? nil : active_mls_name_or_nil
       output = entries.map do |name, entry|
         info = { name: name, endpoint: entry["endpoint"], auth: auth_type(entry), active: name == active }
@@ -379,7 +379,7 @@ module ResoCli
     # Set the active MLS by name (case-insensitive)
     def cmd_use(args)
       query = args.join(" ").strip
-      abort "Usage: reso_plugin use NAME (see 'reso_plugin list')" if query.empty?
+      abort "Usage: reso-plugin use NAME (see 'reso-plugin list')" if query.empty?
 
       name = find_mls_name(query)
       abort "No MLS named '#{query}'. Available: #{mls_entries.keys.join(', ')}" unless name
@@ -395,8 +395,8 @@ module ResoCli
     def cmd_add(args)
       opts = { scope: "", activate: true, filters: [], check: true, force: false }
       parser = OptionParser.new do |o|
-        o.banner = "Usage: reso_plugin add NAME --endpoint URL (--token TOKEN | --token-url URL --client-id ID --client-secret SECRET [--scope SCOPE])\n" \
-                   "       reso_plugin add NAME --from-postman FILE [--postman-auth AUTH_NAME] [--endpoint URL]\n" \
+        o.banner = "Usage: reso-plugin add NAME --endpoint URL (--token TOKEN | --token-url URL --client-id ID --client-secret SECRET [--scope SCOPE])\n" \
+                   "       reso-plugin add NAME --from-postman FILE [--postman-auth AUTH_NAME] [--endpoint URL]\n" \
                    "       Either form takes --filter EXPR (repeatable) to add a standing filter to every query"
         o.on("--endpoint URL", "OData service root, e.g. https://api.example.com/odata") { |v| opts[:endpoint] = v }
         o.on("--token TOKEN", "Static bearer token") { |v| opts[:token] = v }
@@ -405,7 +405,7 @@ module ResoCli
         o.on("--client-secret SECRET", "OAuth2 client secret") { |v| opts[:client_secret] = v }
         o.on("--scope SCOPE", "OAuth2 scope (default: none)") { |v| opts[:scope] = v }
         o.on("--from-postman FILE", "Read auth settings from a Postman collection") { |v| opts[:postman] = v }
-        o.on("--postman-auth NAME", "Which auth in the collection to use (see 'reso_plugin postman FILE')") { |v| opts[:postman_auth] = v }
+        o.on("--postman-auth NAME", "Which auth in the collection to use (see 'reso-plugin postman FILE')") { |v| opts[:postman_auth] = v }
         o.on("--replace", "Replace an existing MLS with the same name") { opts[:replace] = true }
         o.on("--no-activate", "Don't make the new MLS active") { opts[:activate] = false }
         o.on("--filter EXPR", "Standing OData filter for every query, e.g. \"OriginatingSystemName eq 'CRMLS'\" (repeatable)") { |v| opts[:filters] << v }
@@ -485,7 +485,7 @@ module ResoCli
       output[:filters] = filters if filters.any?
       if filter_errors.any?
         output[:filter_errors] = filter_errors
-        output[:note] = "The MLS was saved without these filters. Fix them and add them with 'reso_plugin filter add EXPR --mls #{name}'."
+        output[:note] = "The MLS was saved without these filters. Fix them and add them with 'reso-plugin filter add EXPR --mls #{name}'."
       end
       puts JSON.pretty_generate(output)
       exit 1 if filter_errors.any?
@@ -493,7 +493,7 @@ module ResoCli
 
     def cmd_remove(args)
       query = args.join(" ").strip
-      abort "Usage: reso_plugin remove NAME (see 'reso_plugin list')" if query.empty?
+      abort "Usage: reso-plugin remove NAME (see 'reso-plugin list')" if query.empty?
 
       name = find_mls_name(query)
       abort "No MLS named '#{query}'. Available: #{mls_entries(require_any: false).keys.join(', ')}" unless name
@@ -554,7 +554,7 @@ module ResoCli
 
     # Rename an MLS connection. Its endpoint, credentials and active status stay the same.
     def cmd_rename(args)
-      abort "Usage: reso_plugin rename OLD_NAME NEW_NAME (see 'reso_plugin list')" unless args.size == 2
+      abort "Usage: reso-plugin rename OLD_NAME NEW_NAME (see 'reso-plugin list')" unless args.size == 2
 
       query, new_name = args.map(&:strip)
       abort "The new name can't be empty" if new_name.empty?
@@ -576,12 +576,12 @@ module ResoCli
     # -- Standing filters (an MLS's "filters" list, ANDed into every query; see MlsFilters) --
 
     FILTER_USAGE = <<~USAGE.freeze
-      Usage: reso_plugin filter [list]                 Show the active MLS's standing filters
-             reso_plugin filter add "EXPR"           Check a filter (metadata + live feed) and save it
-             reso_plugin filter remove NUMBER|"EXPR" Remove one (NUMBER as shown by 'filter list', from 1)
-             reso_plugin filter clear                Remove them all
-             reso_plugin filter test                 Re-check every saved filter against the live feed
-             reso_plugin filter values FIELD         Show a field's allowed values and the values in use
+      Usage: reso-plugin filter [list]                 Show the active MLS's standing filters
+             reso-plugin filter add "EXPR"           Check a filter (metadata + live feed) and save it
+             reso-plugin filter remove NUMBER|"EXPR" Remove one (NUMBER as shown by 'filter list', from 1)
+             reso-plugin filter clear                Remove them all
+             reso-plugin filter test                 Re-check every saved filter against the live feed
+             reso-plugin filter values FIELD         Show a field's allowed values and the values in use
       Options: --mls NAME (default: the active MLS), --no-check and --force (add only), --sample N (values only)
     USAGE
 
@@ -619,7 +619,7 @@ module ResoCli
         puts JSON.pretty_generate(test_mls_filters(name))
       when "values"
         field = args.join(" ").strip
-        abort "Usage: reso_plugin filter values FIELD [--mls NAME] [--sample N]" if field.empty?
+        abort "Usage: reso-plugin filter values FIELD [--mls NAME] [--sample N]" if field.empty?
         puts JSON.pretty_generate(field_values(name, field, sample: (sample || 1000).to_i))
       else
         abort FILTER_USAGE
@@ -711,7 +711,7 @@ module ResoCli
     rescue ResoTransport::RequestError => e
       raise FilterError, "The MLS rejected the filter: #{server_error_text(e)}\n" \
                          "Filters sent: #{filters.join(' and ')}\n" \
-                         "Check the field names and values with 'reso_plugin filter values FIELD'."
+                         "Check the field names and values with 'reso-plugin filter values FIELD'."
     end
 
     # Run the block with these standing filters in place of the MLS's own
@@ -875,7 +875,7 @@ module ResoCli
       expires = token_expiry(entry)
       return message unless expires && expires <= Time.now
 
-      "#{message}. The bearer token expired at #{expires.iso8601}; replace it with /reso_plugin:setup"
+      "#{message}. The bearer token expired at #{expires.iso8601}; replace it with /reso-plugin:setup"
     end
 
     # Re-download metadata for the active MLS, or delete every cached copy with --all
@@ -974,7 +974,7 @@ module ResoCli
           id = arg
         end
       end
-      abort "Usage: reso_plugin #{command} LISTING_ID [--output FILE.html] [--no-open]  (MLS number or ListingKey)" unless id
+      abort "Usage: reso-plugin #{command} LISTING_ID [--output FILE.html] [--no-open]  (MLS number or ListingKey)" unless id
 
       listing = find_listing_with_media(id)
       abort "No listing found with MLS number or ListingKey '#{id}' on #{active_mls_name}." unless listing
@@ -1019,7 +1019,7 @@ module ResoCli
         abort "Missing value for --mls" unless value
         names << value
       end
-      abort "Give exactly two MLSs to compare, e.g. --mls CDL --mls CRMLS (see 'reso_plugin list')" unless names.size == 2
+      abort "Give exactly two MLSs to compare, e.g. --mls CDL --mls CRMLS (see 'reso-plugin list')" unless names.size == 2
 
       names
     end
@@ -1042,7 +1042,7 @@ module ResoCli
           id = arg
         end
       end
-      abort "Usage: reso_plugin compare LISTING_ID --mls A --mls B [--output FILE.html] [--no-open]" unless id
+      abort "Usage: reso-plugin compare LISTING_ID --mls A --mls B [--output FILE.html] [--no-open]" unless id
 
       a_name = b_name = nil
       a = with_mls(a_query) { |n| a_name = n; find_listing_with_media(id) } || {}
@@ -1214,8 +1214,8 @@ module ResoCli
       File.write(settings_path, YAML.dump(data))
     end
 
-    # reso_plugin settings                       show settings
-    # reso_plugin settings drive-folder PATH     set the folder reports are copied to
+    # reso-plugin settings                       show settings
+    # reso-plugin settings drive-folder PATH     set the folder reports are copied to
     def cmd_settings(args)
       key = args.shift
       case key
@@ -1223,7 +1223,7 @@ module ResoCli
         puts JSON.pretty_generate(settings.merge("file" => settings_path))
       when "drive-folder"
         value = args.shift
-        abort "Usage: reso_plugin settings drive-folder PATH  (a folder inside your Google Drive for desktop folder)" unless value
+        abort "Usage: reso-plugin settings drive-folder PATH  (a folder inside your Google Drive for desktop folder)" unless value
         folder = ResoCli.user_path(value)
         created = !Dir.exist?(folder)
         if created
@@ -1242,11 +1242,11 @@ module ResoCli
 
     # -- Feedback (star the repo, or comment on the "MLSs where this is working" discussion) --
 
-    # reso_plugin feedback [status]      whether to offer it, and how it would be sent
-    # reso_plugin feedback star          star the repo (with gh), or open the page to click Star
-    # reso_plugin feedback comment TEXT  post TEXT on the discussion (with gh), or copy it and open the page
-    # reso_plugin feedback off           don't offer it again (also: done)
-    # reso_plugin feedback on            offer it again after the next successful setup
+    # reso-plugin feedback [status]      whether to offer it, and how it would be sent
+    # reso-plugin feedback star          star the repo (with gh), or open the page to click Star
+    # reso-plugin feedback comment TEXT  post TEXT on the discussion (with gh), or copy it and open the page
+    # reso-plugin feedback off           don't offer it again (also: done)
+    # reso-plugin feedback on            offer it again after the next successful setup
     def cmd_feedback(args)
       case (action = args.shift)
       when nil, "status"
@@ -1263,11 +1263,11 @@ module ResoCli
         puts JSON.pretty_generate(feedback_star)
       when "comment"
         text = args.join(" ").strip
-        abort "Usage: reso_plugin feedback comment TEXT" if text.empty?
+        abort "Usage: reso-plugin feedback comment TEXT" if text.empty?
         abort "That comment is too long (#{text.length} characters; the limit is #{Feedback::MAX_COMMENT})." if text.length > Feedback::MAX_COMMENT
         puts JSON.pretty_generate(feedback_comment(text))
       else
-        abort "Usage: reso_plugin feedback [status|star|comment TEXT|off|on]"
+        abort "Usage: reso-plugin feedback [status|star|comment TEXT|off|on]"
       end
     end
 
@@ -1302,7 +1302,7 @@ module ResoCli
 
     # -- Debug mode --
 
-    # On when `reso_plugin debug on` was run; RESO_CLI_DEBUG=1 or 0 overrides it for one command
+    # On when `reso-plugin debug on` was run; RESO_CLI_DEBUG=1 or 0 overrides it for one command
     def debug_on?
       env = ENV["RESO_CLI_DEBUG"].to_s.strip.downcase
       return %w[1 on true yes].include?(env) unless env.empty?
@@ -1312,7 +1312,7 @@ module ResoCli
       false
     end
 
-    # reso_plugin debug [on|off|status]
+    # reso-plugin debug [on|off|status]
     def cmd_debug(args)
       case (value = args.shift)
       when "on", "off"
@@ -1320,7 +1320,7 @@ module ResoCli
       when nil, "status"
         nil
       else
-        abort "Usage: reso_plugin debug [on|off|status]"
+        abort "Usage: reso-plugin debug [on|off|status]"
       end
       on = debug_on?
       result = { debug: on }
@@ -1340,7 +1340,7 @@ module ResoCli
       report = Debug.report(names: names, active: (active_mls_name_or_nil rescue nil))
       $stderr.puts("\n#{report}") if report
     rescue StandardError => e
-      $stderr.puts("(reso_plugin debug report failed: #{e.class}: #{e.message})")
+      $stderr.puts("(reso-plugin debug report failed: #{e.class}: #{e.message})")
     end
 
     # Copy a report's PDF (default: the newest MLS comparison report) into the Drive folder.
@@ -1362,7 +1362,7 @@ module ResoCli
 
       if source == "latest"
         reports = Dir.glob(File.join(CACHE_DIR, "mls-reports", "*.html")).reject { |f| f.end_with?(".print.html") }
-        abort "No MLS comparison reports yet. Make one with 'reso_plugin mls-report'." if reports.empty?
+        abort "No MLS comparison reports yet. Make one with 'reso-plugin mls-report'." if reports.empty?
         source = reports.max_by { |f| File.mtime(f) }
       else
         source = ResoCli.user_path(source)
@@ -1370,7 +1370,7 @@ module ResoCli
       end
 
       folder = to ? ResoCli.user_path(to) : settings["drive_folder"]
-      abort "No Drive folder set. Set one with: reso_plugin settings drive-folder PATH" unless folder
+      abort "No Drive folder set. Set one with: reso-plugin settings drive-folder PATH" unless folder
       abort "The Drive folder doesn't exist: #{folder}" unless Dir.exist?(folder)
 
       # The report and its PDF (same name, .pdf), in whichever combination was asked for
@@ -1538,7 +1538,7 @@ module ResoCli
       abort "--months, --radius and --max must be positive" unless months.positive? && radius.positive? && max.positive?
       id = args.shift
       abort "Unexpected argument: #{args.first}" if args.any?
-      abort "Usage: reso_plugin comps LISTING_ID [--months 6] [--radius 1] [--max 10] [--output FILE.html] [--no-open] [--no-details]" unless id
+      abort "Usage: reso-plugin comps LISTING_ID [--months 6] [--radius 1] [--max 10] [--output FILE.html] [--no-open] [--no-details]" unless id
 
       subject = find_listing_with_media(id)
       abort "No listing found with MLS number or ListingKey '#{id}' on #{active_mls_name}." unless subject
@@ -1680,7 +1680,7 @@ module ResoCli
     # Show the auth settings in a Postman collection (never prints secrets)
     def cmd_postman(args)
       path = args.first
-      abort "Usage: reso_plugin postman FILE" unless path
+      abort "Usage: reso-plugin postman FILE" unless path
 
       collection = Postman.new(path)
       puts JSON.pretty_generate(collection: collection.collection_name, auths: collection.auths.map(&:summary))
@@ -1698,7 +1698,7 @@ module ResoCli
 
     def cmd_fields(args)
       resource_name = args.shift
-      abort "Usage: reso_plugin fields RESOURCE [--match PATTERN]" unless resource_name
+      abort "Usage: reso-plugin fields RESOURCE [--match PATTERN]" unless resource_name
 
       pattern = nil
       if args[0] == "--match" && args[1]
@@ -1718,7 +1718,7 @@ module ResoCli
     def cmd_search(args)
       options = parse_query_options(args)
       resource_name = options.delete(:resource)
-      abort "Usage: reso_plugin search RESOURCE [options]" unless resource_name
+      abort "Usage: reso-plugin search RESOURCE [options]" unless resource_name
 
       resource = resolve_resource(resource_name)
       query = build_query(resource, options)
@@ -1802,7 +1802,7 @@ module ResoCli
     def cmd_get(args)
       resource_name = args.shift
       key = args.shift
-      abort "Usage: reso_plugin get RESOURCE KEY [--select FIELD1,FIELD2] [--output FILE] [--include-protected]" unless resource_name && key
+      abort "Usage: reso-plugin get RESOURCE KEY [--select FIELD1,FIELD2] [--output FILE] [--include-protected]" unless resource_name && key
 
       select_fields = nil
       output_file = nil
@@ -1829,7 +1829,7 @@ module ResoCli
       unless record
         pk = resource.primary_key || "key"
         if MlsFilters.applicable(resource).any?
-          abort "No #{resource_name} with #{pk} #{key} matches this MLS's standing filters (see 'reso_plugin filter list')."
+          abort "No #{resource_name} with #{pk} #{key} matches this MLS's standing filters (see 'reso-plugin filter list')."
         end
         abort "No #{resource_name} with #{pk} #{key}."
       end
@@ -1851,7 +1851,7 @@ module ResoCli
     def cmd_count(args)
       options = parse_query_options(args)
       resource_name = options.delete(:resource)
-      abort "Usage: reso_plugin count RESOURCE [options]" unless resource_name
+      abort "Usage: reso-plugin count RESOURCE [options]" unless resource_name
       abort "--output, --all and --max only work with search" if options[:output] || options[:all] || options[:max]
 
       resource = resolve_resource(resource_name)
@@ -1865,7 +1865,7 @@ module ResoCli
       puts <<~HELP
         reso_cli - Query the local MLS via RESO Web API
 
-        Usage: reso_plugin COMMAND [options]
+        Usage: reso-plugin COMMAND [options]
 
         Commands:
           resources                     List available resources
@@ -1875,13 +1875,13 @@ module ResoCli
           count RESOURCE [options]      Count matching records
           list                          List configured MLSs (marks the active one; also: mls)
           use NAME                      Switch the active MLS
-          add NAME [options]            Add an MLS connection (run 'reso_plugin add --help')
+          add NAME [options]            Add an MLS connection (run 'reso-plugin add --help')
           remove NAME                   Remove an MLS connection
           rename OLD NEW                Rename an MLS connection (endpoint and credentials unchanged)
           filter [list|add|remove|clear|test|values] [--mls NAME]
                                         Standing OData filters ANDed into every query to an MLS, e.g.
                                         filter add "OriginatingSystemName eq 'CRMLS'" (checked against the
-                                        metadata and live feed before it's saved; run 'reso_plugin filter' for more)
+                                        metadata and live feed before it's saved; run 'reso-plugin filter' for more)
           test [--all]                  Check that the active MLS (or every MLS) accepts your credentials
           refresh [--all]               Re-download the active MLS's metadata (--all: clear every cache)
           photos LISTING_ID             Open a photo slideshow for a listing (MLS number or ListingKey)
@@ -1954,16 +1954,16 @@ module ResoCli
         Config: ~/.config/reso_plugin/mls.yml (override with RESO_PLUGIN_CONFIG)
 
         Examples:
-          reso_plugin resources
-          reso_plugin fields Property
-          reso_plugin fields Property --match "List|Price"
-          reso_plugin search Property --eq City=Austin --ge ListPrice=500000 --top 10
-          reso_plugin search Property --filter "City eq 'Austin' and ListPrice ge 500000" --top 10
-          reso_plugin search Property --select ListingKey,City,ListPrice,BedroomsTotal --top 5
-          reso_plugin get Property 12345
-          reso_plugin get Property 12345 --select ListingKey,City,ListPrice
-          reso_plugin count Property --eq City=Austin
-          reso_plugin search Property --eq City=Austin --eq StandardStatus=Active --all --output austin.csv
+          reso-plugin resources
+          reso-plugin fields Property
+          reso-plugin fields Property --match "List|Price"
+          reso-plugin search Property --eq City=Austin --ge ListPrice=500000 --top 10
+          reso-plugin search Property --filter "City eq 'Austin' and ListPrice ge 500000" --top 10
+          reso-plugin search Property --select ListingKey,City,ListPrice,BedroomsTotal --top 5
+          reso-plugin get Property 12345
+          reso-plugin get Property 12345 --select ListingKey,City,ListPrice
+          reso-plugin count Property --eq City=Austin
+          reso-plugin search Property --eq City=Austin --eq StandardStatus=Active --all --output austin.csv
       HELP
     end
 
@@ -2065,7 +2065,7 @@ module ResoCli
           options[:max] = val.to_i
           i += 2
         else
-          abort "Unknown option: #{arg}. Run 'reso_plugin help' for usage."
+          abort "Unknown option: #{arg}. Run 'reso-plugin help' for usage."
         end
       end
 

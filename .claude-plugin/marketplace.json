@@ -4,10 +4,10 @@
     "name": "Dan Woolley",
     "url": "https://github.com/danwoolley"
   },
-  "description": "Dan Woolley's Claude Code plugins: reso_plugin queries your MLS through the RESO Web API.",
+  "description": "Dan Woolley's Claude Code plugins: reso-plugin queries your MLS through the RESO Web API.",
   "plugins": [
     {
-      "name": "reso_plugin",
+      "name": "reso-plugin",
       "source": "./",
       "description": "Ask Claude about MLS listings through your own RESO Web API connections.",
       "category": "productivity",
