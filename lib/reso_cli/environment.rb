@@ -1,5 +1,5 @@
 # Where the plugin keeps things on this computer, and the tools it looks for.
-# Uses only Ruby's standard library, so `mls doctor` can load it before reso_cli's gems
+# Uses only Ruby's standard library, so `reso_plugin doctor` can load it before reso_cli's gems
 # are installed.
 
 # reso_cli's files, MLS data and output are UTF-8. Ruby otherwise takes the encoding for
@@ -34,8 +34,8 @@ module ResoCli
   CACHE_DIR = File.expand_path(env_value("RESO_PLUGIN_CACHE_DIR", "RESO_CLI_CACHE_DIR") ||
                                File.join(env_value("XDG_CACHE_HOME") || "~/.cache", "reso_plugin"))
 
-  # Resolve a path the user typed relative to the folder they ran mls from
-  # (set by the bin/mls wrapper).
+  # Resolve a path the user typed relative to the folder they ran reso_plugin from
+  # (set by the bin/reso_plugin wrapper).
   def self.user_path(path)
     File.expand_path(path, ENV["RESO_CLI_PWD"].to_s.empty? ? Dir.pwd : ENV["RESO_CLI_PWD"])
   end

@@ -38,6 +38,6 @@ class SessionStartTest < Minitest::Test
     out, _err, status, = run_hook("CLAUDE_PLUGIN_ROOT" => broken)
     assert status.success?, "the hook must never fail the session"
     assert_match(/isn't ready on this computer yet/, out)
-    assert_match(/mls:setup skill/, out)
+    assert_match(/reso_plugin:setup skill/, out)
   end
 end

@@ -1,6 +1,6 @@
 require "test_helper"
 
-# `mls doctor`: setup checks with advice on fixing what's missing.
+# `reso_plugin doctor`: setup checks with advice on fixing what's missing.
 class DoctorTest < Minitest::Test
   include CliHelper
 
@@ -30,7 +30,7 @@ class DoctorTest < Minitest::Test
     assert_match(/✓ Ruby #{Regexp.escape(RUBY_VERSION)}/, result.stdout)
     assert_match(/✓ Bundler/, result.stdout)
     assert_match(/✓ Ruby gems: installed/, result.stdout)
-    assert_match(%r{! MLS connections: none yet\n\s+→ Run /mls:setup}, result.stdout)
+    assert_match(%r{! MLS connections: none yet\n\s+→ Run /reso_plugin:setup}, result.stdout)
     assert_match(/✓ Cache folder/, result.stdout)
     assert_match(/! Google Chrome: not found; only needed for PDF copies/, result.stdout)
     assert_match(/The MLS plugin is ready\. 2 notes above\./, result.stdout)
@@ -76,7 +76,7 @@ class DoctorTest < Minitest::Test
     result = doctor("--offline")
     refute result.success?
     assert_match(/✗ MLS connections: 1 MLS: Alpha \(the active one, 'Gone', isn't defined\)/, result.stdout)
-    assert_includes result.stdout, '→ mls use "Alpha"'
+    assert_includes result.stdout, '→ reso_plugin use "Alpha"'
   end
 
   def test_unwritable_cache_folder_fails
@@ -95,7 +95,7 @@ class DoctorTest < Minitest::Test
 
     result = doctor("--offline")
     assert_match(/! MLS connections: none yet, but reso_cli has some at #{Regexp.escape(File.join(source, 'mls.yml'))}/, result.stdout)
-    assert_match(/→ mls list   \(copies them to /, result.stdout)
+    assert_match(/→ reso_plugin list   \(copies them to /, result.stdout)
     refute File.exist?(@config_path), "doctor doesn't copy them; it only says how"
   end
 
@@ -106,7 +106,7 @@ class DoctorTest < Minitest::Test
     result = doctor
     refute result.success?
     assert_match(/✗ Connection: Down: could not connect/, result.stdout)
-    assert_match(%r{→ If the token expired .* /mls:setup}, result.stdout)
+    assert_match(%r{→ If the token expired .* /reso_plugin:setup}, result.stdout)
 
     offline = doctor("--offline")
     assert offline.success?
@@ -116,7 +116,7 @@ class DoctorTest < Minitest::Test
   def test_runs_from_the_main_cli_too
     result = cli("doctor", "--offline", env: { "RESO_CLI_CHROME" => File.join(@tmpdir, "no-chrome") })
     assert result.success?, result.stderr
-    assert_match(/\Amls doctor\n/, result.stdout)
+    assert_match(/\Areso_plugin doctor\n/, result.stdout)
     assert_match(/✓ Ruby gems: installed/, result.stdout)
   end
 end

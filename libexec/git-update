@@ -1,5 +1,5 @@
 #!/bin/bash
-# `mls update` in a git checkout of the plugin: pull the latest version, list the changes,
+# `reso_plugin update` in a git checkout of the plugin: pull the latest version, list the changes,
 # install any new gems, then run `doctor --offline` from the new version. It never touches
 # local changes: if any tracked file has been edited, it stops and says so.
 ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)"
@@ -7,14 +7,14 @@ cd "$ROOT" || exit 1
 
 if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   echo "This copy of the MLS plugin wasn't installed as a Claude Code plugin or downloaded with git, so it can't update itself." >&2
-  echo "Install the plugin instead: /plugin marketplace add danwoolley/reso_plugin, then /plugin install mls@reso-plugin" >&2
+  echo "Install the plugin instead: /plugin marketplace add danwoolley/reso_plugin, then /plugin install reso_plugin@danwoolley" >&2
   exit 1
 fi
 changed="$(git status --porcelain --untracked-files=no)"
 if [ -n "$changed" ]; then
   echo "Didn't update: these plugin files have local changes, and updating could overwrite them:" >&2
   git status --short --untracked-files=no | sed 's/^/  /' >&2
-  echo "To keep them, commit them. To set them aside and update: git stash, then mls update" >&2
+  echo "To keep them, commit them. To set them aside and update: git stash, then reso_plugin update" >&2
   exit 1
 fi
 
@@ -53,4 +53,4 @@ if ! bundle check >/dev/null 2>&1; then
 fi
 echo
 # Run the doctor from the version just downloaded
-exec "$ROOT/bin/mls" doctor --offline
+exec "$ROOT/bin/reso_plugin" doctor --offline

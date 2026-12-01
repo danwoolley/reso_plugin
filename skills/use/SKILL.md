@@ -1,32 +1,32 @@
 ---
 name: use
-description: List, check, switch or remove the user's configured MLS connections in the MLS plugin. Use for requests like "switch to CRMLS", "use my other MLS", "which MLS am I using?", "what MLSs do I have set up?", "are all my MLSs working?", "when does my token expire?", "rename CRMLS", "remove ACTRIS", or to add, show, check or remove an MLS's standing filters (e.g. "only show CRMLS listings from cdl-crmls-bo"). To add an MLS or replace its credentials, use the setup skill (/mls:setup) instead.
+description: List, check, switch or remove the user's configured MLS connections in the MLS plugin. Use for requests like "switch to CRMLS", "use my other MLS", "which MLS am I using?", "what MLSs do I have set up?", "are all my MLSs working?", "when does my token expire?", "rename CRMLS", "remove ACTRIS", or to add, show, check or remove an MLS's standing filters (e.g. "only show CRMLS listings from cdl-crmls-bo"). To add an MLS or replace its credentials, use the setup skill (/reso_plugin:setup) instead.
 argument-hint: "[MLS name] | list | check | remove [MLS name]"
-allowed-tools: Bash(mls list), Bash(mls use *), Bash(mls remove *), Bash(mls rename *), Bash(mls test), Bash(mls test --all), Bash(mls filter *)
+allowed-tools: Bash(reso_plugin list), Bash(reso_plugin use *), Bash(reso_plugin remove *), Bash(reso_plugin rename *), Bash(reso_plugin test), Bash(reso_plugin test --all), Bash(reso_plugin filter *)
 ---
 
 # MLS Use Skill
 
-Manage which MLS the `mls` command queries: list the configured MLSs, switch the active one, or remove one. MLS connections are added with `/mls:setup`. Never read the config file directly, because it contains credentials. Use only the CLI commands below.
+Manage which MLS the `reso_plugin` command queries: list the configured MLSs, switch the active one, or remove one. MLS connections are added with `/reso_plugin:setup`. Never read the config file directly, because it contains credentials. Use only the CLI commands below.
 
 ## Step 1: List the configured MLSs
 
 ```bash
-mls list
+reso_plugin list
 ```
 
-This prints each MLS's `name`, `endpoint`, `auth` type, and whether it is `active`. For bearer tokens that carry an expiry date, it also shows `token_expires`, `token_expired` and `token_expires_in`. It never shows credentials. If the list is empty, tell the user to run `/mls:setup` and stop.
+This prints each MLS's `name`, `endpoint`, `auth` type, and whether it is `active`. For bearer tokens that carry an expiry date, it also shows `token_expires`, `token_expired` and `token_expires_in`. It never shows credentials. If the list is empty, tell the user to run `/reso_plugin:setup` and stop.
 
 ## Step 2: Work out what the user wants
 
 From the skill argument or their message:
 
 - **List / "which one am I using?"**: show the MLSs as a short table (name, endpoint, auth type, standing filters if any, and token expiry when known) and say which one is active. Flag tokens that have expired or expire within a day. Stop there, unless they also asked to switch.
-- **Check / "are my MLSs working?"**: run `mls test --all`. It makes a live request to every MLS, prints one result each (`ok`, plus an `error` when one fails), and exits non-zero if any failed. Show a table with ✅/❌ and, for each failure, the fix in plain words: rejected credentials or an expired token means replace them with `/mls:setup`; "could not connect" means check the URL or network, or ask the MLS to approve the user's IP address.
-- **Remove** (e.g. "remove ACTRIS", `/mls:use remove ACTRIS`): go to **Remove an MLS**.
-- **Rename** (e.g. "rename CRMLS to trestle-crmls"): run `mls rename "<OLD>" "<NEW>"`. Only the name changes; the endpoint, credentials, filters and active status stay the same.
+- **Check / "are my MLSs working?"**: run `reso_plugin test --all`. It makes a live request to every MLS, prints one result each (`ok`, plus an `error` when one fails), and exits non-zero if any failed. Show a table with ✅/❌ and, for each failure, the fix in plain words: rejected credentials or an expired token means replace them with `/reso_plugin:setup`; "could not connect" means check the URL or network, or ask the MLS to approve the user's IP address.
+- **Remove** (e.g. "remove ACTRIS", `/reso_plugin:use remove ACTRIS`): go to **Remove an MLS**.
+- **Rename** (e.g. "rename CRMLS to trestle-crmls"): run `reso_plugin rename "<OLD>" "<NEW>"`. Only the name changes; the endpoint, credentials, filters and active status stay the same.
 - **Standing filters** (e.g. "only show CRMLS listings on CDL", "add a filter to cdl-crmls-bo", "what filters does it have?", "remove that filter"): go to **Standing filters**.
-- **Switch**, either with a name (e.g. `/mls:use CRMLS`, "switch to crmls") or with no argument at all: go to **Switch MLS**.
+- **Switch**, either with a name (e.g. `/reso_plugin:use CRMLS`, "switch to crmls") or with no argument at all: go to **Switch MLS**.
 
 ## Switch MLS
 
@@ -34,33 +34,33 @@ From the skill argument or their message:
    - If the user gave a name, match it against the listed names. Matching is case-insensitive, and a clear partial match is fine, e.g. `crm` matches `CRMLS`. If more than one name matches, or none does, ask using the list below.
    - Otherwise, ask the user to pick one, using AskUserQuestion with one option per MLS. Each option's label is the MLS name, and its description is the endpoint, plus "(currently active)" for the active one. AskUserQuestion allows at most 4 options. If there are more than 4 MLSs, show them as a numbered list in your message and ask the user to reply with a name or number.
    - If the chosen MLS is already active, say so and stop.
-2. **Switch:** `mls use "<NAME>"`
-3. **Confirm the connection:** run `mls test`, which makes a real, authenticated request. If it succeeds, tell the user which MLS is now active, along with its endpoint. If it fails, explain the error in plain words and suggest running `/mls:setup` to replace that MLS's credentials. Expired bearer tokens are a common cause.
+2. **Switch:** `reso_plugin use "<NAME>"`
+3. **Confirm the connection:** run `reso_plugin test`, which makes a real, authenticated request. If it succeeds, tell the user which MLS is now active, along with its endpoint. If it fails, explain the error in plain words and suggest running `/reso_plugin:setup` to replace that MLS's credentials. Expired bearer tokens are a common cause.
 
-MLS-specific quirks in the search skill (`/mls:search`) apply based on the active endpoint.
+MLS-specific quirks in the search skill (`/reso_plugin:search`) apply based on the active endpoint.
 
 ## Remove an MLS
 
 1. **Match the name** the same way as for switching. If it's unclear which MLS they mean, ask.
-2. **Confirm first.** Removing deletes that MLS's saved credentials and standing filters, its cached metadata (unless another MLS with the same credentials uses it) and its cached comps pages. Getting it back means entering the credentials again with `/mls:setup`. Ask, e.g. with AskUserQuestion: "Remove <NAME> (<endpoint>)? Its saved credentials will be deleted." Only continue if they confirm.
-3. **Remove:** `mls remove "<NAME>"`. The output shows the new active MLS, if any, and under `cleaned_up` how many cached metadata files and comps pages were deleted. Metadata files no MLS uses any more, including any left by older versions, are deleted too.
-4. **Report:** say which MLS was removed and what was cleaned up. If it was the active one, say which MLS is active now, or that none are left and they can add one with `/mls:setup`. Mention that details and photo pages, and MLS comparison reports, are kept, because they aren't named after one MLS (or are reports the user may still need).
+2. **Confirm first.** Removing deletes that MLS's saved credentials and standing filters, its cached metadata (unless another MLS with the same credentials uses it) and its cached comps pages. Getting it back means entering the credentials again with `/reso_plugin:setup`. Ask, e.g. with AskUserQuestion: "Remove <NAME> (<endpoint>)? Its saved credentials will be deleted." Only continue if they confirm.
+3. **Remove:** `reso_plugin remove "<NAME>"`. The output shows the new active MLS, if any, and under `cleaned_up` how many cached metadata files and comps pages were deleted. Metadata files no MLS uses any more, including any left by older versions, are deleted too.
+4. **Report:** say which MLS was removed and what was cleaned up. If it was the active one, say which MLS is active now, or that none are left and they can add one with `/reso_plugin:setup`. Mention that details and photo pages, and MLS comparison reports, are kept, because they aren't named after one MLS (or are reports the user may still need).
 
 ## Standing filters
 
-An MLS can have **standing filters**: OData `$filter` expressions that `mls` ANDs into **every** query it sends to that MLS. A common one is limiting a nationwide feed to one source MLS, e.g. `OriginatingSystemName eq 'CRMLS'`. A filter is only sent to resources that have all the fields it names, so a Property filter never breaks a query to a resource without those fields. Filters are kept when credentials are replaced (`add --replace`) or the MLS is renamed.
+An MLS can have **standing filters**: OData `$filter` expressions that `reso_plugin` ANDs into **every** query it sends to that MLS. A common one is limiting a nationwide feed to one source MLS, e.g. `OriginatingSystemName eq 'CRMLS'`. A filter is only sent to resources that have all the fields it names, so a Property filter never breaks a query to a resource without those fields. Filters are kept when credentials are replaced (`add --replace`) or the MLS is renamed.
 
 All of these take `--mls NAME`; without it they work on the active MLS.
 
-- **Show**: `mls filter list`. The numbers it shows are what `remove` takes.
-- **Add**: `mls filter add "<EXPR>"`. Before saving, it checks the filter:
+- **Show**: `reso_plugin filter list`. The numbers it shows are what `remove` takes.
+- **Add**: `reso_plugin filter add "<EXPR>"`. Before saving, it checks the filter:
   1. against the metadata: every field must exist (it fixes field-name case, and suggests close names for typos), and an enum value must be one of the field's values (a display name like `'Active Under Contract'` is changed to the value the MLS expects);
   2. against the live feed: it counts Property listings without filters, with the current ones, and with the new one. A filter the MLS rejects, or one that matches no listings, isn't saved.
 
   Tell the user what changed (`changed_from`, `notes`), the listing counts (e.g. "6,457,150 listings in the feed, 1,974,243 with this filter"), and which resources it applies to (`applies_to`).
-- **Help choosing a value**: if the user doesn't know the exact value (e.g. how the feed spells their MLS's name), run `mls filter values <FIELD>` first. It shows an enum's allowed values and the values found in a sample of listings (`--sample N`, default 1000). A sample of a nationwide feed may show only one or two sources, so a value missing from it can still exist; say so.
-- **Remove**: `mls filter remove <NUMBER>` (or the exact expression). **Remove all**: `mls filter clear`. Confirm with the user before clearing more than one.
-- **Re-check**: `mls filter test` re-runs every saved filter against the live feed, one at a time and all together, and exits non-zero if any fails.
+- **Help choosing a value**: if the user doesn't know the exact value (e.g. how the feed spells their MLS's name), run `reso_plugin filter values <FIELD>` first. It shows an enum's allowed values and the values found in a sample of listings (`--sample N`, default 1000). A sample of a nationwide feed may show only one or two sources, so a value missing from it can still exist; say so.
+- **Remove**: `reso_plugin filter remove <NUMBER>` (or the exact expression). **Remove all**: `reso_plugin filter clear`. Confirm with the user before clearing more than one.
+- **Re-check**: `reso_plugin filter test` re-runs every saved filter against the live feed, one at a time and all together, and exits non-zero if any fails.
 
 Build the expression from the user's plain request; don't ask them to write OData. Combine conditions on different fields as separate filters (they're ANDed). Use one filter with `or` for "this or that" on the same field, e.g. `OriginatingSystemName eq 'CRMLS' or OriginatingSystemName eq 'SANDICOR'`.
 

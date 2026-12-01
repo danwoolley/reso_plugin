@@ -108,6 +108,6 @@ class CompsTest < Minitest::Test
   def test_cli_requires_a_listing_id
     result = cli("comps")
     refute result.success?
-    assert_match(/Usage: mls comps LISTING_ID/, result.stderr)
+    assert_match(/Usage: reso_plugin comps LISTING_ID/, result.stderr)
   end
 end

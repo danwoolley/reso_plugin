@@ -1,40 +1,40 @@
 ---
 name: setup
 description: Add a new MLS RESO Web API connection (name, endpoint, credentials) to the MLS plugin, from connection details the user pastes (or a Postman collection), and handle first-time setup. Use when the user wants to add, connect or set up an MLS ("add another MLS", "connect to Bright MLS", "here are my MLS API credentials"), or replace an existing MLS's credentials, e.g. an expired token.
-allowed-tools: Bash(mls help), Bash(mls setup), Bash(mls doctor), Bash(mls doctor *), Bash(mls list), Bash(mls add *), Bash(mls postman *), Bash(mls test), Bash(mls use *), Bash(mls remove *), Bash(mls filter *), Bash(mls feedback), Bash(mls feedback *)
+allowed-tools: Bash(reso_plugin help), Bash(reso_plugin setup), Bash(reso_plugin doctor), Bash(reso_plugin doctor *), Bash(reso_plugin list), Bash(reso_plugin add *), Bash(reso_plugin postman *), Bash(reso_plugin test), Bash(reso_plugin use *), Bash(reso_plugin remove *), Bash(reso_plugin filter *), Bash(reso_plugin feedback), Bash(reso_plugin feedback *)
 ---
 
 # MLS Setup Skill
 
-Each run adds **one MLS connection** to the MLS plugin and makes it the active one. Connections are saved by `mls add` in `~/.config/reso_plugin/mls.yml`, outside the plugin folder, with private file permissions.
+Each run adds **one MLS connection** to the MLS plugin and makes it the active one. Connections are saved by `reso_plugin add` in `~/.config/reso_plugin/mls.yml`, outside the plugin folder, with private file permissions.
 
-If the user already used reso_cli (the command-line version this plugin replaces), the first `mls` command copies its connections over and says so on stderr (`Copied your MLS connections from reso_cli …`). `mls doctor` mentions it beforehand. In that case check `mls list` before asking for anything: their MLSs may already be here, and Step 1 will show them. Tell the user their connections were copied, and that from now on the plugin's copy is separate from reso_cli's.
+If the user already used reso_cli (the command-line version this plugin replaces), the first `reso_plugin` command copies its connections over and says so on stderr (`Copied your MLS connections from reso_cli …`). `reso_plugin doctor` mentions it beforehand. In that case check `reso_plugin list` before asking for anything: their MLSs may already be here, and Step 1 will show them. Tell the user their connections were copied, and that from now on the plugin's copy is separate from reso_cli's.
 
 The person may not be technical. Keep it friendly: ask one short question at a time, accept answers in whatever form they come (a pasted email from the MLS is fine), and never ask them to edit YAML or files.
 
 ## Rules for credentials
 
-- **Never read or edit the config file directly.** Use only the `mls` commands listed in this skill.
+- **Never read or edit the config file directly.** Use only the `reso_plugin` commands listed in this skill.
 - **Never repeat a secret, token or password back** in your replies, not even partly. Refer to them as "your client secret", "your token", and so on.
-- Pasting connection details into the chat is the normal path and is fine. If the user happens to have a Postman collection, `mls add --from-postman` copies the credentials straight from the file, so the secrets never appear in the conversation.
+- Pasting connection details into the chat is the normal path and is fine. If the user happens to have a Postman collection, `reso_plugin add --from-postman` copies the credentials straight from the file, so the secrets never appear in the conversation.
 
-## Step 0: Make sure the `mls` command can run
+## Step 0: Make sure the `reso_plugin` command can run
 
-Run `mls doctor --offline`. It checks everything the plugin needs and marks each problem with ✗, followed by → lines that say how to fix it. Lines marked ! are only notes (for example "none yet" for MLS connections, which is expected the first time). If there are no ✗ lines, go to Step 1. Otherwise, fix each ✗ with the user, in plain words:
+Run `reso_plugin doctor --offline`. It checks everything the plugin needs and marks each problem with ✗, followed by → lines that say how to fix it. Lines marked ! are only notes (for example "none yet" for MLS connections, which is expected the first time). If there are no ✗ lines, go to Step 1. Otherwise, fix each ✗ with the user, in plain words:
 
 - **Ruby** ("needs Ruby 3.3 or newer"):
-  - **macOS**: run `brew --version` to check for Homebrew. If it's installed, ask the user whether you may run `brew install ruby`, and run it if they agree. They don't need to change their PATH, because `mls` finds Homebrew's Ruby automatically. If Homebrew isn't installed, ask the user to install it from https://brew.sh. Its installer asks for their Mac password, so they must run it themselves in Terminal. Then continue with `brew install ruby`.
+  - **macOS**: run `brew --version` to check for Homebrew. If it's installed, ask the user whether you may run `brew install ruby`, and run it if they agree. They don't need to change their PATH, because `reso_plugin` finds Homebrew's Ruby automatically. If Homebrew isn't installed, ask the user to install it from https://brew.sh. Its installer asks for their Mac password, so they must run it themselves in Terminal. Then continue with `brew install ruby`.
   - **Linux**: on Debian 13 or Ubuntu 24.10 and later, ask the user to run `sudo apt install ruby-full`, or their distribution's equivalent. It needs their password. Older releases, such as Ubuntu 24.04, package a Ruby older than 3.3, so point the user to a version manager such as rbenv or mise (https://www.ruby-lang.org/en/documentation/installation/) instead.
   - **Windows**: the MLS plugin needs WSL (Windows Subsystem for Linux). Point the user to the README.
 - **Bundler** ("not installed"): ask whether you may run `gem install bundler`.
-- **Ruby gems** ("not installed (or out of date)"): run `mls setup`. It installs the gems using the right Ruby.
+- **Ruby gems** ("not installed (or out of date)"): run `reso_plugin setup`. It installs the gems using the right Ruby.
 - **Anything else**: follow its → lines.
 
-Then run `mls doctor --offline` again, and continue once it shows no ✗ lines.
+Then run `reso_plugin doctor --offline` again, and continue once it shows no ✗ lines.
 
 ## Step 1: See what's already set up
 
-Run `mls list` and note the existing names, so you can avoid duplicates.
+Run `reso_plugin list` and note the existing names, so you can avoid duplicates.
 
 ## Step 2: Get the connection details
 
@@ -57,18 +57,18 @@ If the user pastes a whole email or note, pick the values out of it yourself, an
 Then run one of these:
 
 ```bash
-mls add "<NAME>" --endpoint "<URL>" --token "<TOKEN>"
-mls add "<NAME>" --endpoint "<URL>" --token-url "<TOKEN URL>" --client-id "<ID>" --client-secret "<SECRET>" [--scope "<SCOPE>"]
+reso_plugin add "<NAME>" --endpoint "<URL>" --token "<TOKEN>"
+reso_plugin add "<NAME>" --endpoint "<URL>" --token-url "<TOKEN URL>" --client-id "<ID>" --client-secret "<SECRET>" [--scope "<SCOPE>"]
 ```
 
 ### Path B: Postman collection
 
 1. Ask for the file's location if they didn't give it. Expand `~` and turn any relative path into an absolute one.
-2. Run `mls postman "<ABSOLUTE PATH>"`. It lists each usable auth setup in the collection, with its token URL, client ID, scope and the OData endpoints its requests use. It never shows secrets.
+2. Run `reso_plugin postman "<ABSOLUTE PATH>"`. It lists each usable auth setup in the collection, with its token URL, client ID, scope and the OData endpoints its requests use. It never shows secrets.
 3. If there's more than one usable auth setup, ask the user which one to use, using AskUserQuestion with one option per auth. Explain the differences in plain words when the names hint at them (e.g. "IDX & VOW" is public listing data; "BO" is the back-office feed).
 4. Ask for a name (see Step 3), then run:
    ```bash
-   mls add "<NAME>" --from-postman "<ABSOLUTE PATH>" --postman-auth "<AUTH NAME>"
+   reso_plugin add "<NAME>" --from-postman "<ABSOLUTE PATH>" --postman-auth "<AUTH NAME>"
    ```
    The endpoint is taken from the collection. If the collection listed no endpoint, ask for it and add `--endpoint "<URL>"`.
 
@@ -76,32 +76,32 @@ mls add "<NAME>" --endpoint "<URL>" --token-url "<TOKEN URL>" --client-id "<ID>"
 
 Suggest a short name based on the MLS or the endpoint's host (e.g. `CRMLS`, `ACTRIS`, `Bright`), and let the user accept it or type their own.
 
-If the name already exists (`mls add` reports it), ask whether to **replace** that connection (re-run with `--replace`) or use a different name.
+If the name already exists (`reso_plugin add` reports it), ask whether to **replace** that connection (re-run with `--replace`) or use a different name.
 
 ## Step 4: Test the connection
 
-Run `mls test`. It makes a real, authenticated request to the new (now active) MLS.
+Run `reso_plugin test`. It makes a real, authenticated request to the new (now active) MLS.
 
 - **Success**: tell the user that `<NAME>` is set up and active, and how many resources it has (e.g. Property, Member, Office). Then go to Step 5.
 - **Failure**: explain the error in plain words and suggest a fix:
   - `Access denied: invalid_client` / `invalid_scope` / `unauthorized`, or HTTP 401/403: a credential or scope problem. Double-check the values with the user, or ask the MLS which scope to use. To fix it, re-run the `add` command with `--replace`.
   - `Could not connect`: the URL may be wrong, or the network may be blocking it. Some MLSs only allow approved IP addresses.
   - `Received 404`: the endpoint URL is probably missing or has an extra path segment.
-- If the user gives up on this MLS, offer to remove it with `mls remove "<NAME>"`.
+- If the user gives up on this MLS, offer to remove it with `reso_plugin remove "<NAME>"`.
 
 ## Step 5: Optional standing filters
 
 Some feeds carry more than the user wants, most often a **nationwide or multi-MLS feed** (e.g. CDL, or a Bridge or Trestle dataset covering several MLSs). The plugin can add **standing filters** that go into every query to this MLS, e.g. `OriginatingSystemName eq 'CRMLS'` to see only one MLS's listings.
 
-Ask once: "Should every search on <NAME> be limited in some way, for example to listings from just one MLS? (Most people say no.)" If they say no, mention that they can now ask questions like "show me active listings in <city>", and switch MLSs any time with `/mls:use`. Then go to Step 6.
+Ask once: "Should every search on <NAME> be limited in some way, for example to listings from just one MLS? (Most people say no.)" If they say no, mention that they can now ask questions like "show me active listings in <city>", and switch MLSs any time with `/reso_plugin:use`. Then go to Step 6.
 
-If yes, turn their answer into an OData expression (don't ask them to write it), and if you're unsure of the exact value run `mls filter values <FIELD>` to see the values in use. Then:
+If yes, turn their answer into an OData expression (don't ask them to write it), and if you're unsure of the exact value run `reso_plugin filter values <FIELD>` to see the values in use. Then:
 
 ```bash
-mls filter add "<EXPR>" --mls "<NAME>"
+reso_plugin filter add "<EXPR>" --mls "<NAME>"
 ```
 
-It checks the filter against the metadata and the live feed before saving it, and reports the listing counts with and without it. Follow **Standing filters** in the `/mls:use` skill for explaining the result or a failure. The same command adds filters to an MLS later; `add` also takes `--filter "<EXPR>"` (repeatable), but adding them after the connection test gives clearer errors.
+It checks the filter against the metadata and the live feed before saving it, and reports the listing counts with and without it. Follow **Standing filters** in the `/reso_plugin:use` skill for explaining the result or a failure. The same command adds filters to an MLS later; `add` also takes `--filter "<EXPR>"` (repeatable), but adding them after the connection test gives clearer errors.
 
 When **replacing** an MLS's credentials (`--replace`), its standing filters are kept, so don't add them again.
 
@@ -109,7 +109,7 @@ When **replacing** an MLS's credentials (`--replace`), its standing filters are 
 
 The MLS plugin runs only on the user's computer, so its author can't tell who uses it. After the first MLS that works, offer once to star the repo on GitHub or add the MLS to a public list. Skip this step if the connection test didn't pass.
 
-Run `mls feedback status`. If `offer` is false, skip this step. It's false once the user has been asked, whatever they answered.
+Run `reso_plugin feedback status`. If `offer` is false, skip this step. It's false once the user has been asked, whatever they answered.
 
 Otherwise, ask with AskUserQuestion (header "Feedback"): "The MLS plugin is working! It's free and runs only on your computer, so its author can't see who uses it. Would you like to let them know?" Options:
 
@@ -118,9 +118,9 @@ Otherwise, ask with AskUserQuestion (header "Feedback"): "The MLS plugin is work
 - **Both**
 - **No thanks**
 
-Whatever they pick, finish by running `mls feedback done`, so they're never asked again. Don't ask a second time, and don't push.
+Whatever they pick, finish by running `reso_plugin feedback done`, so they're never asked again. Don't ask a second time, and don't push.
 
-**Star:** run `mls feedback star`.
+**Star:** run `reso_plugin feedback star`.
 - `"starred": true`: thank them.
 - Otherwise the repo page was opened in their browser. Tell them what `next` says: click ★ Star, signing in to GitHub first if needed. If `opened` is false, give them the `url` to open.
 
@@ -132,8 +132,8 @@ Whatever they pick, finish by running `mls feedback done`, so they're never aske
 
    Never include the endpoint URL, credentials, or anything else from the setup beyond what they agree to. A draft looks like: `✅ Working with **CRMLS** (via Trestle). Jane D., Orange County`.
 2. Show the exact text and say plainly that it will be **public**, under their GitHub account. Post it only after they say yes.
-3. Run `mls feedback comment "<TEXT>"`, passing the text as one argument.
+3. Run `reso_plugin feedback comment "<TEXT>"`, passing the text as one argument.
    - `"posted": true`: thank them and give them the `url`.
    - Otherwise the comment was copied to their clipboard (`copied_to_clipboard`) and the discussion page was opened. Tell them what `next` says. If `copied_to_clipboard` is false, show the text so they can copy it. If `opened` is false, give them the `url`.
 
-If they ask later ("star the MLS plugin", "how do I give feedback?"), run the same commands. The user can turn the offer back on with `mls feedback on`.
+If they ask later ("star the MLS plugin", "how do I give feedback?"), run the same commands. The user can turn the offer back on with `reso_plugin feedback on`.

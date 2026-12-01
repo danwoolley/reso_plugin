@@ -1,5 +1,5 @@
 #!/bin/bash
-# `mls update` for a copy installed as a Claude Code plugin: ask Claude Code to update the
+# `reso_plugin update` for a copy installed as a Claude Code plugin: ask Claude Code to update the
 # plugin from its marketplace, list what's new from the CHANGELOG, install any new gems, then
 # run `doctor --offline` from the new version.
 #
@@ -67,5 +67,5 @@ else
 fi
 
 echo
-"$new_root/bin/mls" setup --if-needed || exit 1
-exec "$new_root/bin/mls" doctor --offline
+"$new_root/bin/reso_plugin" setup --if-needed || exit 1
+exec "$new_root/bin/reso_plugin" doctor --offline

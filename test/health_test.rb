@@ -23,7 +23,7 @@ class HealthTest < Minitest::Test
   def test_expired_token_hint
     entry = { "authentication" => { "access_token" => jwt_expiring_at(Time.now - 60) } }
     message = ResoCli.send(:with_expiry_hint, "credentials rejected (HTTP 401)", entry)
-    assert_match(/bearer token expired at .*replace it with \/mls:setup/, message)
+    assert_match(/bearer token expired at .*replace it with \/reso_plugin:setup/, message)
 
     fresh = { "authentication" => { "access_token" => jwt_expiring_at(Time.now + 600) } }
     assert_equal "x", ResoCli.send(:with_expiry_hint, "x", fresh)
