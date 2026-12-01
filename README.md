@@ -45,11 +45,15 @@ Once an MLS is connected, just ask Claude in plain English. Here are some things
 > - Your own access URLs and credentials to a RESO Web API server.
 > - [Claude Code](https://claude.com/claude-code), in a terminal, the desktop app's Code tab, or an IDE. The plugin runs commands on your computer, so it doesn't work in Claude on the web or in Cowork.
 > - **Ruby 3.3 or newer** (see [Prerequisites](#prerequisites)). Claude helps you install it if it's missing.
+>
+> New here? Jump to the [Quick start](#quick-start).
 
 
-## Install
+## Quick start
 
-Installing takes two steps: add this repository as a plugin marketplace, then install the plugin from it. In Claude Code, type:
+You'll need [Claude Code](https://claude.com/claude-code) (on macOS or Linux), and your MLS's RESO Web API address and credentials. Ruby is needed too, but you don't have to install it first: step 3 checks for it and helps you install it.
+
+**1. Install the plugin.** In Claude Code, type these two lines, one at a time:
 
 ```text
 /plugin marketplace add danwoolley/reso_plugin
@@ -58,7 +62,37 @@ Installing takes two steps: add this repository as a plugin marketplace, then in
 /plugin install reso-plugin@danwoolley
 ```
 
-Or, from a terminal:
+**2. Load it.** Type `/reload-plugins`, or start a new Claude Code session. The first time a session starts, the plugin installs its Ruby gems, which takes a minute.
+
+**3. Connect your MLS.** Type:
+
+```text
+/reso-plugin:setup
+```
+
+and paste the connection details your MLS or data vendor sent you, for example the whole email. Claude checks that everything's in place, fixes what's missing (asking you first), saves the connection and tests it.
+
+**4. Ask away.** For example: "What's the most expensive home for sale in Irvine? Show me the details."
+
+**Recommended: get updates automatically.** Type `/plugin`, open **Marketplaces**, choose **danwoolley**, and turn on auto-update. Otherwise, type `/reso-plugin:update` now and then.
+
+### Or let Claude install it
+
+Paste this into Claude Code, and it does steps 1 and 2 for you, asking your permission before it runs anything:
+
+```text
+Install the Claude Code plugin at https://github.com/danwoolley/reso_plugin: run `claude plugin marketplace add danwoolley/reso_plugin`, then `claude plugin install reso-plugin@danwoolley`, then tell me to type /reload-plugins and /reso-plugin:setup.
+```
+
+### Sharing it with a friend
+
+Send them this:
+
+> I've been using a Claude Code plugin that lets Claude search my MLS through the RESO Web API: listings, market stats, comps, photos and full listing pages, and CSV exports. It runs on your own computer with your own MLS credentials. To try it, open Claude Code and type `/plugin marketplace add danwoolley/reso_plugin`, then `/plugin install reso-plugin@danwoolley`, then `/reload-plugins` and `/reso-plugin:setup`. Details: https://github.com/danwoolley/reso_plugin
+
+### Other ways to install
+
+**From a terminal**, the same two steps are:
 
 ```bash
 claude plugin marketplace add danwoolley/reso_plugin
@@ -67,7 +101,7 @@ claude plugin marketplace add danwoolley/reso_plugin
 claude plugin install reso-plugin@danwoolley
 ```
 
-`danwoolley` is the marketplace's name, so `reso-plugin@danwoolley` means "the reso-plugin plugin from Dan Woolley's marketplace". Adding the marketplace clones this repository with git, using your own GitHub sign-in, so it also works for a private copy you have access to.
+`danwoolley` is the marketplace's name, so `reso-plugin@danwoolley` means "the reso-plugin plugin from Dan Woolley's marketplace". This repository is the marketplace: Claude Code downloads the plugin straight from it, so there's nothing else to sign up for.
 
 **From a folder on your computer** (a clone you've downloaded, or your own fork), give its path instead of `danwoolley/reso_plugin`:
 
@@ -80,13 +114,9 @@ claude plugin install reso-plugin@danwoolley
 
 Claude Code copies the plugin from that folder when you install. After you pull new changes into the folder, run `claude plugin marketplace update danwoolley` and `claude plugin update reso-plugin@danwoolley` to pick them up.
 
-Then type `/reload-plugins`, or start a new session, and add your first MLS:
+### Adding an MLS
 
-```text
-/reso-plugin:setup
-```
-
-The first time a session starts with the plugin, it installs the plugin's Ruby gems, which takes a minute. `/reso-plugin:setup` then checks that everything's in place (Ruby, the gems, the config folder) and helps you fix anything missing, asking you first. Then it asks a few simple questions: what to call the MLS, its API address, and your credentials. You can:
+`/reso-plugin:setup` asks a few simple questions: what to call the MLS, its API address, and your credentials. You can:
 
 - **Paste the connection details**, for example straight from the email your MLS sent. Claude picks out the API URL, then either an access token or a client ID and secret (OAuth2). This is the usual way.
 - **Or point it at a Postman collection** (a `.json` file) if your MLS or data vendor sent one. Claude reads the settings straight from the file, so your secrets never appear in the chat.
@@ -97,7 +127,7 @@ Claude then tests the connection and tells you whether it worked. Run `/reso-plu
 
 - **macOS or Linux.** On Windows, use [WSL](https://learn.microsoft.com/windows/wsl/install) (Windows Subsystem for Linux), and run Claude Code inside it.
 - **Claude Code**: [claude.com/claude-code](https://claude.com/claude-code), installed and signed in.
-- **Ruby 3.3 or newer.** You don't need to set this up in advance: `/reso-plugin:setup` checks for it and helps you install it. To do it yourself:
+- **Ruby 3.3 or newer.** You don't need to set this up in advance: `/reso-plugin:setup` checks for it and helps you install it. To check yourself, run `ruby -v` in a terminal: it should say 3.3 or higher. (On a Mac, `/usr/bin/ruby` is 2.6 and too old, but a Homebrew Ruby is found automatically.) To install it yourself:
   - **macOS:** the built-in Ruby is too old. Install [Homebrew](https://brew.sh), then run `brew install ruby`. You don't need to change your PATH; the plugin finds Homebrew's Ruby automatically.
   - **Debian 13 or Ubuntu 24.10 and later:** `sudo apt install ruby-full`. Older releases, such as Ubuntu 24.04, package an older Ruby, so use a version manager instead.
   - **Other systems:** [ruby-lang.org/en/documentation/installation](https://www.ruby-lang.org/en/documentation/installation/)
@@ -548,7 +578,7 @@ Anyone can work on the plugin. The usual flow, with Claude Code doing most of th
    claude --plugin-dir /path/to/your/clone
    ```
 
-   After editing skills or hooks, type `/reload-plugins` in that session to pick up the changes. To use your clone as your everyday install instead, add it as a local marketplace (see [Install](#install), "From a folder on your computer"). Code changes under `lib/` take effect on the next `reso-plugin` command.
+   After editing skills or hooks, type `/reload-plugins` in that session to pick up the changes. To use your clone as your everyday install instead, add it as a local marketplace (see [Other ways to install](#other-ways-to-install), "From a folder on your computer"). Code changes under `lib/` take effect on the next `reso-plugin` command.
 
 6. **Commit and open a pull request.** Commit in small steps with messages that say what changed and why, push the branch, and open a pull request against `main`:
 
