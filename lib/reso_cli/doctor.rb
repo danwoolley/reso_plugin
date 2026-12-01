@@ -2,7 +2,7 @@
 # whatever isn't.
 #
 # Uses only Ruby's standard library, so it runs before reso_cli's gems are installed (the
-# ./reso_cli wrapper runs this file with plain `ruby`). The wrapper itself reports a missing or
+# bin/reso_cli wrapper runs this file with plain `ruby`). The wrapper itself reports a missing or
 # too-old Ruby, since this file can't run then.
 #
 # It reads the MLS config only to count connections and check the file's permissions. It never
@@ -17,7 +17,7 @@ require_relative "environment"
 module ResoCli
   module Doctor
     MIN_RUBY = "3.3"
-    SETUP_HINT = "Run /mls-setup in Claude Code (or ./reso_cli add) to add one."
+    SETUP_HINT = "Run /mls:setup in Claude Code (or reso_cli add) to add one."
 
     # status is :ok, :warn (works, but worth knowing) or :fail (reso_cli won't work until fixed)
     Check = Struct.new(:status, :title, :detail, :fix) do
@@ -38,7 +38,7 @@ module ResoCli
       if failures.zero?
         out.puts warnings.zero? ? "Everything looks good." : "reso_cli is ready. #{plural(warnings, 'note')} above."
       else
-        out.puts "#{plural(failures, 'problem')} to fix (marked ✗). Fix them, then run ./reso_cli doctor again."
+        out.puts "#{plural(failures, 'problem')} to fix (marked ✗). Fix them, then run reso_cli doctor again."
       end
       out.puts "Skipped the MLS connection tests (--offline)." if offline
       failures.zero? ? 0 : 1
@@ -97,10 +97,10 @@ module ResoCli
       if status.success?
         Check.new(:ok, "Ruby gems", "installed")
       else
-        Check.new(:fail, "Ruby gems", "not installed (or out of date)", ["./reso_cli setup"])
+        Check.new(:fail, "Ruby gems", "not installed (or out of date)", ["reso_cli setup"])
       end
     rescue SystemCallError
-      Check.new(:fail, "Ruby gems", "couldn't run Bundler", ["gem install bundler", "./reso_cli setup"])
+      Check.new(:fail, "Ruby gems", "couldn't run Bundler", ["gem install bundler", "reso_cli setup"])
     end
 
     # Returns [check, MLS names (nil if the file can't be read)]
@@ -109,7 +109,7 @@ module ResoCli
       unless File.exist?(path)
         if File.exist?(LEGACY_CONFIG_PATH)
           return [Check.new(:warn, "MLS connections", "found an old config at #{LEGACY_CONFIG_PATH}",
-                            ["./reso_cli mls   (moves it to #{path})"]), nil]
+                            ["reso_cli mls   (moves it to #{path})"]), nil]
         end
         return [Check.new(:warn, "MLS connections", "none yet", [SETUP_HINT]), []]
       end
@@ -119,7 +119,7 @@ module ResoCli
       rescue Psych::SyntaxError => e
         # Only the line number: the message could otherwise quote the file, which holds credentials
         return [Check.new(:fail, "MLS connections", "#{path} isn't valid YAML (line #{e.line})",
-                          ["If you edited it by hand, undo that edit. Otherwise delete it and re-add your MLSs with /mls-setup."]), nil]
+                          ["If you edited it by hand, undo that edit. Otherwise delete it and re-add your MLSs with /mls:setup."]), nil]
       rescue SystemCallError => e
         return [Check.new(:fail, "MLS connections", "can't read #{path} (#{e.class.name.split('::').last})",
                           ["Make sure your user account owns it: ls -l #{path}"]), nil]
@@ -128,7 +128,7 @@ module ResoCli
       entries = data.is_a?(Hash) ? (data["mls"] || {}) : nil
       unless entries.is_a?(Hash)
         return [Check.new(:fail, "MLS connections", "#{path} isn't in the format reso_cli expects",
-                          ["Delete it and re-add your MLSs with /mls-setup."]), nil]
+                          ["Delete it and re-add your MLSs with /mls:setup."]), nil]
       end
 
       names = entries.keys.map(&:to_s)
@@ -138,7 +138,7 @@ module ResoCli
       summary = "#{plural(names.size, 'MLS', 'MLSs')}: #{names.join(', ')}"
       unless names.include?(active)
         what = active.empty? ? "none is active" : "the active one, '#{active}', isn't defined"
-        return [Check.new(:fail, "MLS connections", "#{summary} (#{what})", ["./reso_cli use \"#{names.first}\""]), names]
+        return [Check.new(:fail, "MLS connections", "#{summary} (#{what})", ["reso_cli use \"#{names.first}\""]), names]
       end
       [Check.new(:ok, "MLS connections", "#{summary} (active: #{active})"), names]
     end
@@ -184,7 +184,7 @@ module ResoCli
 
     # One live, authenticated request per MLS, using `reso_cli test --all`
     def connection_checks(bundle)
-      cmd = [bundle, "exec", RbConfig.ruby, File.join(APP_ROOT, "bin", "reso_cli"), "test", "--all"]
+      cmd = [bundle, "exec", RbConfig.ruby, File.join(APP_ROOT, "libexec", "reso_cli"), "test", "--all"]
       out, err, = Open3.capture3({ "RESO_CLI_DEBUG" => "off" }, *cmd, chdir: APP_ROOT)
       results = JSON.parse(out)
       raise JSON::ParserError, "not a list" unless results.is_a?(Array)
@@ -196,13 +196,13 @@ module ResoCli
           Check.new(:ok, title, "connected#{expiry}")
         else
           Check.new(:fail, title, r["error"].to_s,
-                    ["If the token expired or the credentials were rejected, replace them with /mls-setup",
-                     "To check again: ./reso_cli test --all"])
+                    ["If the token expired or the credentials were rejected, replace them with /mls:setup",
+                     "To check again: reso_cli test --all"])
         end
       end
     rescue JSON::ParserError, SystemCallError
       last = err.to_s.lines.map(&:strip).reject(&:empty?).last
-      [Check.new(:fail, "MLS connection tests", "couldn't run#{last ? ": #{last}" : ''}", ["./reso_cli test --all"])]
+      [Check.new(:fail, "MLS connection tests", "couldn't run#{last ? ": #{last}" : ''}", ["reso_cli test --all"])]
     end
 
     def print_check(check, out)

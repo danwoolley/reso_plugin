@@ -2,8 +2,9 @@ require "test_helper"
 require "pty"
 require "timeout"
 
-# `./reso_cli update`: pull the latest version, install new gems, run doctor.
-# Each test makes an "upstream" clone of this repo and a "user" clone of that, entirely offline.
+# `reso_cli update` in a git checkout of the plugin: pull the latest version, install new gems,
+# run doctor. Each test makes an "upstream" clone of this repo and a "user" clone of that,
+# entirely offline. (plugin_update_test.rb covers copies installed as a Claude Code plugin.)
 class UpdateTest < Minitest::Test
   include CliHelper
 
@@ -14,7 +15,10 @@ class UpdateTest < Minitest::Test
     git(@tmpdir, "clone", "-q", APP_ROOT, @upstream)
     git(@upstream, "checkout", "-q", "-B", "main")
     # Use this working copy's wrapper and doctor, so uncommitted changes are what's tested
-    FileUtils.cp(File.join(APP_ROOT, "reso_cli"), File.join(@upstream, "reso_cli"))
+    %w[bin/reso_cli libexec/git-update libexec/plugin-update].each do |file|
+      FileUtils.mkdir_p(File.dirname(File.join(@upstream, file)))
+      FileUtils.cp(File.join(APP_ROOT, file), File.join(@upstream, file))
+    end
     FileUtils.cp(File.join(APP_ROOT, "lib", "reso_cli", "doctor.rb"), File.join(@upstream, "lib", "reso_cli", "doctor.rb"))
     FileUtils.cp(File.join(APP_ROOT, "lib", "reso_cli", "environment.rb"), File.join(@upstream, "lib", "reso_cli", "environment.rb"))
     commit_all(@upstream, "Use the wrapper under test")
@@ -30,7 +34,9 @@ class UpdateTest < Minitest::Test
       "RESO_CLI_CONFIG" => @config_path,
       "RESO_CLI_LEGACY_CONFIG" => File.join(@tmpdir, "legacy-mls.yml"),
       "RESO_CLI_CACHE_DIR" => File.join(@tmpdir, "cache"),
-      "RESO_CLI_CHROME" => File.join(@tmpdir, "no-chrome")
+      "RESO_CLI_CHROME" => File.join(@tmpdir, "no-chrome"),
+      "RESO_PLUGIN_DATA" => File.join(@tmpdir, "plugin-data"),
+      "RESO_PLUGIN_SYSTEM_GEMS" => "1"
     }
     %w[BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP BUNDLER_VERSION RUBYOPT].each { |k| vars[k] = nil }
     # Where this test run's gems are installed, if Bundler was told to use a folder (as CI does)
@@ -53,7 +59,7 @@ class UpdateTest < Minitest::Test
   end
 
   def update(dir = @user)
-    out, err, status = Open3.capture3(env, File.join(dir, "reso_cli"), "update", chdir: @tmpdir)
+    out, err, status = Open3.capture3(env, File.join(dir, "bin", "reso_cli"), "update", chdir: @tmpdir)
     CliHelper::Result.new(out, err, status)
   end
 
@@ -73,6 +79,8 @@ class UpdateTest < Minitest::Test
     assert_match(/Updated reso_cli from #{before[0, 7]} to #{head(@user)[0, 7]} \(2 change\(s\)\):/, result.stdout)
     assert_match(/  - Document the new feature\n  - Add a new feature/, result.stdout)
     assert_includes result.stdout, "The README changed. To see how: git diff #{before} #{head(@user)} -- README.md"
+    refute_match(/CHANGELOG changed/, result.stdout)
+    refute_match(/skills or hooks changed/, result.stdout)
     assert_match(/^reso_cli doctor$/, result.stdout)
     assert_match(/✓ Ruby gems: installed/, result.stdout)
   end
@@ -86,7 +94,7 @@ class UpdateTest < Minitest::Test
     output = +""
     status = nil
     pager = "echo PAGER-RAN; cat >/dev/null"
-    PTY.spawn(env.merge("GIT_PAGER" => pager, "PAGER" => pager), File.join(@user, "reso_cli"), "update",
+    PTY.spawn(env.merge("GIT_PAGER" => pager, "PAGER" => pager), File.join(@user, "bin", "reso_cli"), "update",
               chdir: @tmpdir) do |reader, _writer, pid|
       Timeout.timeout(120) do
         loop { output << reader.readpartial(4096) }
@@ -136,10 +144,24 @@ class UpdateTest < Minitest::Test
   def test_explains_when_not_a_git_clone
     plain = File.join(@tmpdir, "plain")
     FileUtils.mkdir_p(plain)
-    FileUtils.cp(File.join(APP_ROOT, "reso_cli"), plain)
+    FileUtils.cp_r(%w[bin libexec].map { |d| File.join(APP_ROOT, d) }, plain)
 
     result = update(plain)
     refute result.success?
-    assert_match(/wasn't downloaded with git/, result.stderr)
+    assert_match(/wasn't installed as a Claude Code plugin or downloaded with git/, result.stderr)
+    assert_match(%r{/plugin marketplace add danwoolley/reso_plugin}, result.stderr)
+  end
+
+  def test_notes_changelog_and_skill_changes
+    File.open(File.join(@upstream, "CHANGELOG.md"), "a") { |f| f.puts "", "## 9.9.9", "", "* Something new" }
+    FileUtils.mkdir_p(File.join(@upstream, "skills", "mls"))
+    File.open(File.join(@upstream, "skills", "mls", "SKILL.md"), "a") { |f| f.puts "more" }
+    commit_all(@upstream, "Change the skill")
+    before = head(@user)
+
+    result = update
+    assert result.success?, result.stdout + result.stderr
+    assert_includes result.stdout, "The CHANGELOG changed. To see how: git diff #{before} #{head(@user)} -- CHANGELOG.md"
+    assert_includes result.stdout, "run /reload-plugins"
   end
 end

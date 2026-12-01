@@ -4,7 +4,7 @@ module ResoCli
   # HTML report comparing two MLS connections on the same query: the exact request each one
   # got, how long each took, and a red/green diff of every listing returned.
   module MlsReport
-    PROJECT_URL = "https://github.com/danwoolley/reso_cli".freeze
+    PROJECT_URL = "https://github.com/danwoolley/reso_plugin".freeze
 
     module_function
 

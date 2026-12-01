@@ -12,10 +12,12 @@ require_relative "environment"
 
 module ResoCli
   module Feedback
-    REPO           = "danwoolley/reso_cli"
-    DISCUSSION     = 29
-    REPO_URL       = "https://github.com/#{REPO}".freeze
-    DISCUSSION_URL = "#{REPO_URL}/discussions/#{DISCUSSION}".freeze
+    REPO            = "danwoolley/reso_plugin"
+    REPO_URL        = "https://github.com/#{REPO}".freeze
+    # The list of MLSs where it works is shared with reso_cli, the command-line version
+    DISCUSSION_REPO = "danwoolley/reso_cli"
+    DISCUSSION      = 29
+    DISCUSSION_URL  = "https://github.com/#{DISCUSSION_REPO}/discussions/#{DISCUSSION}".freeze
     MAX_COMMENT    = 2000
 
     module_function
@@ -49,7 +51,7 @@ module ResoCli
 
     # Post a comment on the discussion with gh. Returns [comment URL or nil, error message]
     def comment_with_gh(text)
-      owner, name = REPO.split("/")
+      owner, name = DISCUSSION_REPO.split("/")
       out, status = Open3.capture2e(gh_path, "api", "graphql",
                                     "-f", "query=query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){discussion(number:$number){id}}}",
                                     "-f", "owner=#{owner}", "-f", "name=#{name}", "-F", "number=#{DISCUSSION}")

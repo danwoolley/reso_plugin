@@ -55,7 +55,7 @@ module ResoCli
   end
   CONFIG_HEADER      = <<~YAML
     # reso_cli MLS connections. Contains credentials: don't commit or share this file.
-    # Managed by `reso_cli add / use / remove` (or /mls-setup and /mls-use in Claude Code).
+    # Managed by `reso_cli add / use / remove` (or /mls:setup and /mls:use in Claude Code).
   YAML
 
   # The metadata cache file's id for a connection: a hash of its endpoint and the parts of its
@@ -140,7 +140,7 @@ module ResoCli
       when "debug"     then cmd_debug(args)
       when "doctor"    then exit Doctor.run(args)
       when "feedback"  then cmd_feedback(args)
-      when "update"    then abort "Run updates through the wrapper: ./reso_cli update"
+      when "update"    then abort "Run updates through the wrapper: bin/reso_cli update"
       when "help", nil, "-h", "--help" then cmd_help
       else
         abort "Unknown command: #{command}. Run 'reso_cli help' for usage."
@@ -225,7 +225,7 @@ module ResoCli
 
     def mls_entries(require_any: true)
       entries = config_file["mls"]
-      abort "No MLSs configured yet. Run /mls-setup in Claude Code (or 'reso_cli add') to add one." if require_any && entries.empty?
+      abort "No MLSs configured yet. Run /mls:setup in Claude Code (or 'reso_cli add') to add one." if require_any && entries.empty?
       entries
     end
 
@@ -371,7 +371,7 @@ module ResoCli
     # List configured MLSs (never prints credentials)
     def cmd_mls(_args)
       entries = mls_entries(require_any: false)
-      warn "No MLSs configured yet. Run /mls-setup in Claude Code (or 'reso_cli add') to add one." if entries.empty?
+      warn "No MLSs configured yet. Run /mls:setup in Claude Code (or 'reso_cli add') to add one." if entries.empty?
       active = entries.empty? ? nil : active_mls_name_or_nil
       output = entries.map do |name, entry|
         info = { name: name, endpoint: entry["endpoint"], auth: auth_type(entry), active: name == active }
@@ -886,7 +886,7 @@ module ResoCli
       expires = token_expiry(entry)
       return message unless expires && expires <= Time.now
 
-      "#{message}. The bearer token expired at #{expires.iso8601}; replace it with /mls-setup"
+      "#{message}. The bearer token expired at #{expires.iso8601}; replace it with /mls:setup"
     end
 
     # Re-download metadata for the active MLS, or delete every cached copy with --all

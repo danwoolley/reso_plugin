@@ -30,7 +30,7 @@ class DoctorTest < Minitest::Test
     assert_match(/✓ Ruby #{Regexp.escape(RUBY_VERSION)}/, result.stdout)
     assert_match(/✓ Bundler/, result.stdout)
     assert_match(/✓ Ruby gems: installed/, result.stdout)
-    assert_match(%r{! MLS connections: none yet\n\s+→ Run /mls-setup}, result.stdout)
+    assert_match(%r{! MLS connections: none yet\n\s+→ Run /mls:setup}, result.stdout)
     assert_match(/✓ Cache folder/, result.stdout)
     assert_match(/! Google Chrome: not found; only needed for PDF copies/, result.stdout)
     assert_match(/reso_cli is ready\. 2 notes above\./, result.stdout)
@@ -76,7 +76,7 @@ class DoctorTest < Minitest::Test
     result = doctor("--offline")
     refute result.success?
     assert_match(/✗ MLS connections: 1 MLS: Alpha \(the active one, 'Gone', isn't defined\)/, result.stdout)
-    assert_includes result.stdout, '→ ./reso_cli use "Alpha"'
+    assert_includes result.stdout, '→ reso_cli use "Alpha"'
   end
 
   def test_unwritable_cache_folder_fails
@@ -104,7 +104,7 @@ class DoctorTest < Minitest::Test
     result = doctor
     refute result.success?
     assert_match(/✗ Connection: Down: could not connect/, result.stdout)
-    assert_match(%r{→ If the token expired .* /mls-setup}, result.stdout)
+    assert_match(%r{→ If the token expired .* /mls:setup}, result.stdout)
 
     offline = doctor("--offline")
     assert offline.success?

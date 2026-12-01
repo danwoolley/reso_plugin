@@ -1,0 +1,71 @@
+#!/bin/bash
+# `reso_cli update` for a copy installed as a Claude Code plugin: ask Claude Code to update the
+# plugin from its marketplace, list what's new from the CHANGELOG, install any new gems, then
+# run `doctor --offline` from the new version.
+#
+# Installed plugins live in ~/.claude/plugins/cache/<marketplace>/<plugin>/<version>/.
+ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)"
+plugin_dir="$(dirname "$ROOT")"
+plugin="$(basename "$plugin_dir")"
+market="$(basename "$(dirname "$plugin_dir")")"
+cache="$(dirname "$(dirname "$plugin_dir")")"
+id="$plugin@$market"
+claude="${RESO_CLI_CLAUDE:-claude}"
+
+json_field() { # FILE FIELD → the field's value from a JSON file, or nothing
+  ruby -rjson -e 'print((JSON.parse(File.read(ARGV[0]))[ARGV[1]] rescue ""))' "$1" "$2" 2>/dev/null
+}
+before="$(json_field "$ROOT/.claude-plugin/plugin.json" version)"
+
+if ! command -v "$claude" >/dev/null 2>&1; then
+  echo "Couldn't find the claude command, which installs plugin updates." >&2
+  echo "Update from inside Claude Code instead: type /plugin, open Marketplaces, choose $market and update it," >&2
+  echo "then update the $plugin plugin under Installed. (Or turn on auto-update for $market there.)" >&2
+  exit 1
+fi
+
+echo "Checking for a new version of the $plugin plugin..."
+if ! out="$("$claude" plugin marketplace update "$market" 2>&1)"; then
+  echo "Couldn't check for updates: $out" >&2
+  echo "Check your internet connection and try again." >&2
+  exit 1
+fi
+if ! out="$("$claude" plugin update "$id" 2>&1)"; then
+  echo "Couldn't update the plugin: $out" >&2
+  exit 1
+fi
+
+# The version now installed, and its folder
+after="$("$claude" plugin list --json 2>/dev/null | ruby -rjson -e '
+  entry = (JSON.parse($stdin.read) rescue []).find { |p| p["id"] == ARGV[0] }
+  print entry["version"] if entry' "$id")"
+new_root="$cache/$market/$plugin/$after"
+[ -n "$after" ] && [ -d "$new_root" ] || { after="$before"; new_root="$ROOT"; }
+
+if [ "$before" = "$after" ]; then
+  echo "reso_cli is already up to date (version $before)."
+else
+  echo "Updated reso_cli from $before to $after."
+  if [ -f "$new_root/CHANGELOG.md" ]; then
+    echo
+    echo "What's new (from the CHANGELOG):"
+    # Every "## <version>" section newer than the old version
+    ruby -e '
+      old = Gem::Version.new(ARGV[1]) rescue Gem::Version.new("0")
+      keep = false
+      File.foreach(ARGV[0]) do |line|
+        if line =~ /\A## +v?(\d[\w.]*)/
+          keep = (Gem::Version.new($1) > old rescue false)
+        elsif line.start_with?("# ")
+          next
+        end
+        print line if keep
+      end' "$new_root/CHANGELOG.md" "$before"
+  fi
+  echo
+  echo "Run /reload-plugins in Claude Code (or start a new session) to use the new version."
+fi
+
+echo
+"$new_root/bin/reso_cli" setup --if-needed || exit 1
+exec "$new_root/bin/reso_cli" doctor --offline

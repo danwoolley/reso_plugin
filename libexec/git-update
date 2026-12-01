@@ -1,0 +1,56 @@
+#!/bin/bash
+# `reso_cli update` in a git checkout of the plugin: pull the latest version, list the changes,
+# install any new gems, then run `doctor --offline` from the new version. It never touches
+# local changes: if any tracked file has been edited, it stops and says so.
+ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." >/dev/null 2>&1 && pwd)"
+cd "$ROOT" || exit 1
+
+if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
+  echo "This copy of reso_cli wasn't installed as a Claude Code plugin or downloaded with git, so it can't update itself." >&2
+  echo "Install the plugin instead: /plugin marketplace add danwoolley/reso_plugin, then /plugin install mls@reso-plugin" >&2
+  exit 1
+fi
+changed="$(git status --porcelain --untracked-files=no)"
+if [ -n "$changed" ]; then
+  echo "Didn't update: these reso_cli files have local changes, and updating could overwrite them:" >&2
+  git status --short --untracked-files=no | sed 's/^/  /' >&2
+  echo "To keep them, commit them. To set them aside and update: git stash, then reso_cli update" >&2
+  exit 1
+fi
+
+before="$(git rev-parse HEAD)"
+echo "Downloading the latest version of reso_cli..."
+if ! git pull --ff-only --quiet; then
+  echo "Couldn't download the update (see the git message above). Check your internet connection and try again." >&2
+  exit 1
+fi
+after="$(git rev-parse HEAD)"
+
+if [ "$before" = "$after" ]; then
+  echo "reso_cli is already up to date."
+else
+  count="$(git rev-list --count --no-merges "$before..$after")"
+  echo "Updated reso_cli from ${before:0:7} to ${after:0:7} ($count change(s)):"
+  # --no-pager: in a terminal, git would otherwise show the list in a pager and wait for q
+  git --no-pager log --no-merges --format='  - %s' -n 25 "$before..$after"
+  [ "$count" -gt 25 ] && echo "  ... and $((count - 25)) more"
+  for doc in CHANGELOG.md README.md; do
+    if ! git diff --quiet "$before" "$after" -- "$doc"; then
+      echo
+      echo "The ${doc%.md} changed. To see how: git diff $before $after -- $doc"
+    fi
+  done
+  if ! git diff --quiet "$before" "$after" -- skills hooks; then
+    echo
+    echo "The skills or hooks changed: run /reload-plugins in Claude Code, or start a new session."
+  fi
+fi
+
+if ! bundle check >/dev/null 2>&1; then
+  echo
+  echo "Installing updated Ruby gems..."
+  bundle install --quiet || exit 1
+fi
+echo
+# Run the doctor from the version just downloaded
+exec "$ROOT/bin/reso_cli" doctor --offline

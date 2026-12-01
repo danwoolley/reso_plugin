@@ -68,13 +68,13 @@ class FeedbackTest < Minitest::Test
     result = feedback("star")
     assert result.success?, result.stderr
     assert result.json["starred"]
-    assert_includes gh_calls, "api --method PUT /user/starred/danwoolley/reso_cli --silent"
+    assert_includes gh_calls, "api --method PUT /user/starred/danwoolley/reso_plugin --silent"
   end
 
   def test_star_without_gh_points_to_the_page
     result = feedback("star", gh: File.join(@tmpdir, "no-gh")).json
     refute result["starred"]
-    assert_equal "https://github.com/danwoolley/reso_cli", result["url"]
+    assert_equal "https://github.com/danwoolley/reso_plugin", result["url"]
     assert_match(/Click ★ Star/, result["next"])
     refute result.key?("github_cli_error")
   end

@@ -17,7 +17,7 @@ module ResoCli
   CACHE_DIR = File.expand_path(ENV["RESO_CLI_CACHE_DIR"].to_s.empty? ? "~/.cache/mls" : ENV["RESO_CLI_CACHE_DIR"])
 
   # Resolve a path the user typed relative to the folder they ran reso_cli from
-  # (the ./reso_cli wrapper changes into the repo folder before running).
+  # (set by the bin/reso_cli wrapper).
   def self.user_path(path)
     File.expand_path(path, ENV["RESO_CLI_PWD"].to_s.empty? ? Dir.pwd : ENV["RESO_CLI_PWD"])
   end

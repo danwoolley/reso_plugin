@@ -15,7 +15,7 @@ class ConfigTest < Minitest::Test
   def test_commands_needing_an_mls_explain_what_to_do
     result = cli("search", "Property", "--top", "1")
     refute result.success?
-    assert_match(%r{Run /mls-setup}, result.stderr)
+    assert_match(%r{Run /mls:setup}, result.stderr)
   end
 
   def test_add_bearer_token

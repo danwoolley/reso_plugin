@@ -15,7 +15,7 @@ ENV["RESO_CLI_NO_OPEN"] = "1" # never open a browser from tests
 
 require "reso_cli"
 
-# Runs the real CLI (bin/reso_cli) in a subprocess against a throwaway config file.
+# Runs the real CLI (libexec/reso_cli) in a subprocess against a throwaway config file.
 module CliHelper
   Result = Struct.new(:stdout, :stderr, :status) do
     def success? = status.success?
@@ -41,7 +41,7 @@ module CliHelper
       "RESO_CLI_CACHE_DIR" => File.join(@tmpdir, "cache"),
       "RESO_CLI_NO_OPEN" => "1"
     }.merge(env)
-    out, err, status = Open3.capture3(env, RbConfig.ruby, File.join(APP_ROOT, "bin", "reso_cli"), *args.map(&:to_s))
+    out, err, status = Open3.capture3(env, RbConfig.ruby, File.join(APP_ROOT, "libexec", "reso_cli"), *args.map(&:to_s))
     Result.new(out, err, status)
   end
 

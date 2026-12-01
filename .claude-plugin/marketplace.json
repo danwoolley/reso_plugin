@@ -1,0 +1,17 @@
+{
+  "name": "reso-plugin",
+  "owner": {
+    "name": "Dan Woolley",
+    "url": "https://github.com/danwoolley"
+  },
+  "description": "The MLS plugin for Claude Code: query your MLS through the RESO Web API.",
+  "plugins": [
+    {
+      "name": "mls",
+      "source": "./",
+      "description": "Ask Claude about MLS listings through your own RESO Web API connections.",
+      "category": "productivity",
+      "tags": ["mls", "reso", "real-estate"]
+    }
+  ]
+}
