@@ -17,7 +17,7 @@ class FeedbackTest < Minitest::Test
       exit 1
     fi
     case "$*" in
-      *mutation*) echo '{"data":{"addDiscussionComment":{"comment":{"url":"https://github.com/danwoolley/reso_cli/discussions/29#discussioncomment-1"}}}}' ;;
+      *mutation*) echo '{"data":{"addDiscussionComment":{"comment":{"url":"https://github.com/danwoolley/reso_plugin/discussions/1#discussioncomment-1"}}}}' ;;
       *graphql*)  echo '{"data":{"repository":{"discussion":{"id":"D_test"}}}}' ;;
     esac
     exit 0
@@ -47,7 +47,7 @@ class FeedbackTest < Minitest::Test
     status = feedback("status").json
     assert status["offer"]
     assert_equal "signed_in", status["github_cli"]
-    assert_equal "https://github.com/danwoolley/reso_cli/discussions/29", status["discussion_url"]
+    assert_equal "https://github.com/danwoolley/reso_plugin/discussions/1", status["discussion_url"]
 
     refute feedback("done").json["offer"]
     refute feedback.json["offer"]
@@ -96,7 +96,8 @@ class FeedbackTest < Minitest::Test
     assert_match(/discussioncomment-1\z/, result.json["url"])
 
     query, mutation = gh_calls.select { |c| c.start_with?("api graphql") }
-    assert_includes query, "number=29"
+    assert_includes query, "name=reso_plugin"
+    assert_includes query, "number=1"
     assert_includes mutation, "id=D_test"
     assert_includes mutation, "body=#{text}"
     refute File.exist?(@clip_out), "nothing is copied when gh posts it"
@@ -107,7 +108,7 @@ class FeedbackTest < Minitest::Test
     refute result["posted"]
     assert result["copied_to_clipboard"]
     assert_equal "Working with Bright MLS", File.read(@clip_out)
-    assert_equal "https://github.com/danwoolley/reso_cli/discussions/29", result["url"]
+    assert_equal "https://github.com/danwoolley/reso_plugin/discussions/1", result["url"]
     assert_match(/Paste the comment/, result["next"])
     assert_equal ["auth status --hostname github.com"], gh_calls, "only checks whether gh is signed in"
   end

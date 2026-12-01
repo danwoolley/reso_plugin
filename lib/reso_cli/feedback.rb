@@ -14,9 +14,8 @@ module ResoCli
   module Feedback
     REPO            = "danwoolley/reso_plugin"
     REPO_URL        = "https://github.com/#{REPO}".freeze
-    # The list of MLSs where it works is shared with reso_cli, the command-line version
-    DISCUSSION_REPO = "danwoolley/reso_cli"
-    DISCUSSION      = 29
+    DISCUSSION_REPO = REPO
+    DISCUSSION      = 1
     DISCUSSION_URL  = "https://github.com/#{DISCUSSION_REPO}/discussions/#{DISCUSSION}".freeze
     MAX_COMMENT    = 2000
 
