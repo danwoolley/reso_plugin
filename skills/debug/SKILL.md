@@ -1,8 +1,8 @@
 ---
 name: debug
-description: Turn the MLS plugin's debug mode on or off, or say whether it's on. In debug mode every MLS command also shows a report with each request's URL, status, round-trip time, records returned and size, plus an estimate of the tokens the output adds to the conversation. Use for "/mls:debug on", "/mls:debug off", "turn debug on", "turn off debug mode", "is debug on?", "show me the queries you're sending".
+description: Turn the MLS plugin's debug mode on or off, or say whether it's on. In debug mode every MLS command also shows a report with each request's URL, status, round-trip time, records returned and size, plus an estimate of the tokens the output adds to the conversation. Use for "/reso-plugin:debug on", "/reso-plugin:debug off", "turn debug on", "turn off debug mode", "is debug on?", "show me the queries you're sending".
 argument-hint: "on | off | status"
-allowed-tools: Bash(mls debug), Bash(mls debug *)
+allowed-tools: Bash(reso-plugin debug), Bash(reso-plugin debug *)
 ---
 
 # MLS Debug Skill
@@ -16,7 +16,7 @@ From the skill argument or their message: **on**, **off**, or **status** (no arg
 ## Step 2: Run the command
 
 ```bash
-mls debug on      # or: off, status
+reso-plugin debug on      # or: off, status
 ```
 
 It prints `{"debug": true}` or `{"debug": false}`. If it also shows `overridden_by: RESO_CLI_DEBUG`, an environment variable is forcing the setting; say so.
@@ -27,4 +27,4 @@ It prints `{"debug": true}` or `{"debug": false}`. If it also shows `overridden_
 - **Off:** say debug mode is off.
 - **Status:** say whether it is on.
 
-How the debug report is shown is described in the search skill (`/mls:search`), under **Debug mode**.
+How the debug report is shown is described in the search skill (`/reso-plugin:search`), under **Debug mode**.

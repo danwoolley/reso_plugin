@@ -33,7 +33,7 @@ module ResoCli
       [lat - dlat, lat + dlat, lng - dlng, lng + dlng].map { |v| v.round(6) }
     end
 
-    # Search options (as for mls search) for closed sales similar to the subject
+    # Search options (as for reso-plugin search) for closed sales similar to the subject
     # The fields comps needs from each candidate: to rank it and to show it on the comps page.
     # Searching for just these keeps a comps search small (full records run to hundreds of fields).
     FIELDS = %w[ListingId ListingKey StandardStatus PropertyType PropertySubType ListPrice ClosePrice CloseDate

@@ -138,6 +138,6 @@ class DetailPageTest < Minitest::Test
   def test_cli_requires_a_listing_id
     result = cli("details")
     refute result.success?
-    assert_match(/Usage: mls details LISTING_ID/, result.stderr)
+    assert_match(/Usage: reso-plugin details LISTING_ID/, result.stderr)
   end
 end

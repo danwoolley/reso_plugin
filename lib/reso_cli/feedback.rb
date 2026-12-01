@@ -1,4 +1,4 @@
-# `mls feedback`: let someone who got reso_cli working star the repo on GitHub, or add a
+# `reso-plugin feedback`: let someone who got reso_cli working star the repo on GitHub, or add a
 # comment to the discussion where people share which MLSs work.
 #
 # This is the only thing reso_cli can send anywhere other than an MLS, and only when the person

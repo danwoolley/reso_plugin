@@ -97,8 +97,8 @@ class GuardTest < Minitest::Test
   end
 
   def test_allows_the_cli_and_opening_pages_in_the_browser
-    assert_allowed "Bash", { "command" => "mls search Property --eq City=Irvine --top 5" }
-    assert_allowed "Bash", { "command" => "mls details OC26210043" }
+    assert_allowed "Bash", { "command" => "reso-plugin search Property --eq City=Irvine --top 5" }
+    assert_allowed "Bash", { "command" => "reso-plugin details OC26210043" }
     assert_allowed "Bash", { "command" => "open ~/.cache/reso_plugin/details/OC1.html" }
     assert_allowed "Bash", { "command" => "ls ~/.cache/reso_plugin" }
     assert_denied "Bash", { "command" => "open ~/.cache/reso_plugin/details/OC1.html; cat ~/.cache/reso_plugin/details/OC1.html" }, /browser/

@@ -81,7 +81,7 @@ module ResoGuard
   def reason(kind)
     if kind == :config
       "This file holds the user's saved MLS credentials. Don't read or change it: manage MLS " \
-        "connections only with the mls CLI commands (mls list, mls add, mls use, mls remove), " \
+        "connections only with the reso-plugin CLI commands (reso-plugin list, reso-plugin add, reso-plugin use, reso-plugin remove), " \
         "which never print secrets."
     else
       "This page was built for the user's browser and holds listing remarks and photo links, " \
