@@ -491,6 +491,69 @@ The cache never holds credentials, and `mls resources` and `fields` can be answe
 File paths can be relative to the folder you run `mls` from, e.g. `mls postman MyMLS.json`.
 
 
+## Development
+
+Anyone can work on the plugin. The usual flow, with Claude Code doing most of the typing:
+
+1. **Get the code.** Fork the repository on GitHub (or, with write access, skip the fork), then clone it and start Claude Code in the clone:
+
+   ```bash
+   git clone https://github.com/<you>/reso_plugin.git
+   ```
+   ```bash
+   cd reso_plugin && bundle install && claude
+   ```
+
+   Don't edit the installed copy under `~/.claude/plugins/cache/`: Claude Code replaces it on every update. Work in your clone.
+
+2. **Make a branch** for each feature or fix:
+
+   ```bash
+   git checkout -b my-feature
+   ```
+
+3. **Ask Claude for the change** in plain words, e.g. "add a `--year-built` option to comps" or "the details page shows the wrong lot size; fix it and add a test". Where things live:
+   - `lib/` holds the command's Ruby code, and `libexec/` holds the scripts behind `mls` and `mls update`;
+   - `skills/` tells Claude when and how to use the command, so update the matching `SKILL.md` when a command or option changes;
+   - `hooks/` holds the SessionStart and guard hooks;
+   - `test/` holds the tests. Add or update a test with every change.
+
+4. **Run the tests** (see [Running tests](#running-tests)) and check the manifests:
+
+   ```bash
+   bundle exec rake test
+   ```
+   ```bash
+   claude plugin validate .
+   ```
+
+5. **Try it for real.** Start a session that loads your clone instead of the installed plugin, and ask it something that uses your change:
+
+   ```bash
+   claude --plugin-dir /path/to/your/clone
+   ```
+
+   After editing skills or hooks, type `/reload-plugins` in that session to pick up the changes. Code changes under `lib/` take effect on the next `mls` command.
+
+6. **Commit and open a pull request.** Commit in small steps with messages that say what changed and why, push the branch, and open a pull request against `main`:
+
+   ```bash
+   git push -u origin my-feature
+   ```
+   ```bash
+   gh pr create --fill
+   ```
+
+   (Or ask Claude to "commit this and open a PR".) GitHub Actions runs the tests on the pull request. Describe what users will notice, and how you tested it.
+
+7. **Ship a release** (maintainers). Once the pull request is merged:
+   - bump `version` in `.claude-plugin/plugin.json` (e.g. `1.0.0` → `1.1.0`);
+   - add a section for that version at the top of [CHANGELOG.md](CHANGELOG.md), in plain words for users;
+   - commit and push both to `main`.
+
+   Claude Code only sees a new version when `version` changes, so a release without the bump reaches no one. Users then get it through `/mls:update`, `claude plugin update mls@reso-plugin`, or auto-update, and `/mls:update` shows them your CHANGELOG section.
+
+
 ## Running tests
 
 ```bash
