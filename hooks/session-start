@@ -1,5 +1,5 @@
 #!/bin/bash
-# SessionStart hook: pass the plugin's data folder on to Claude's Bash tool (so bin/reso_cli finds
+# SessionStart hook: pass the plugin's data folder on to Claude's Bash tool (so bin/mls finds
 # its gems there), and install the gems the first time, or after an update that needs new ones.
 # Never fails the session: if something's missing, it tells Claude how to help instead.
 ROOT="${CLAUDE_PLUGIN_ROOT:-$(cd -P "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"
@@ -8,9 +8,9 @@ if [ -n "$CLAUDE_ENV_FILE" ] && [ -n "$CLAUDE_PLUGIN_DATA" ]; then
   printf 'export RESO_PLUGIN_DATA=%q\n' "$CLAUDE_PLUGIN_DATA" >> "$CLAUDE_ENV_FILE"
 fi
 
-if ! out="$("$ROOT/bin/reso_cli" setup --if-needed 2>&1)"; then
-  echo "The MLS plugin's reso_cli command isn't ready on this computer yet:"
+if ! out="$("$ROOT/bin/mls" setup --if-needed 2>&1)"; then
+  echo "The MLS plugin's mls command isn't ready on this computer yet:"
   echo "$out" | head -5
-  echo "If the user asks about MLS listings or connections, use the mls:setup skill, which starts by running \`reso_cli doctor --offline\` and fixing what it reports."
+  echo "If the user asks about MLS listings or connections, use the mls:setup skill, which starts by running \`mls doctor --offline\` and fixing what it reports."
 fi
 exit 0

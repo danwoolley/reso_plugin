@@ -88,7 +88,7 @@ module ResoCli
           <header>
             <div class="kicker">MLS comparison report</div>
             <h1>#{h.(title)}</h1>
-            <p class="sub">Generated #{h.(generated_at.utc.strftime('%b %-d, %Y, %-I:%M %p UTC'))} by reso_cli, <a href="#{PROJECT_URL}">#{PROJECT_URL}</a></p>
+            <p class="sub">Generated #{h.(generated_at.utc.strftime('%b %-d, %Y, %-I:%M %p UTC'))} by the MLS plugin for Claude Code, <a href="#{PROJECT_URL}">#{PROJECT_URL}</a></p>
           </header>
 
           <h2>Prompt</h2>

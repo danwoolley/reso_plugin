@@ -1,5 +1,5 @@
 # Where reso_cli keeps things on this computer, and the tools it looks for.
-# Uses only Ruby's standard library, so `reso_cli doctor` can load it before reso_cli's gems
+# Uses only Ruby's standard library, so `mls doctor` can load it before reso_cli's gems
 # are installed.
 
 # reso_cli's files, MLS data and output are UTF-8. Ruby otherwise takes the encoding for
@@ -17,7 +17,7 @@ module ResoCli
   CACHE_DIR = File.expand_path(ENV["RESO_CLI_CACHE_DIR"].to_s.empty? ? "~/.cache/mls" : ENV["RESO_CLI_CACHE_DIR"])
 
   # Resolve a path the user typed relative to the folder they ran reso_cli from
-  # (set by the bin/reso_cli wrapper).
+  # (set by the bin/mls wrapper).
   def self.user_path(path)
     File.expand_path(path, ENV["RESO_CLI_PWD"].to_s.empty? ? Dir.pwd : ENV["RESO_CLI_PWD"])
   end

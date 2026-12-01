@@ -132,7 +132,7 @@ module ResoCli
           hint = DidYouMean::SpellChecker.new(dictionary: labels).correct(value).first(3)
           errors << "'#{value}' isn't a value of #{field}." +
                     (hint.any? ? " Did you mean #{hint.map { |h| "'#{h}'" }.join(', ')}?" : "") +
-                    " Run 'reso_cli filter values #{field}' to see the choices."
+                    " Run 'mls filter values #{field}' to see the choices."
           match[0]
         end
       end

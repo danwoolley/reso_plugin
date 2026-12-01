@@ -25,7 +25,7 @@ class MlsReportTest < Minitest::Test
   def test_report_sections
     html = report
     assert_includes html, "<h1>MLS comparison: MLS-A vs MLS-B</h1>"
-    assert_match(%r{Generated .* by reso_cli, <a href="https://github.com/danwoolley/reso_plugin">https://github.com/danwoolley/reso_plugin</a>}, html)
+    assert_match(%r{Generated .* by the MLS plugin for Claude Code, <a href="https://github.com/danwoolley/reso_plugin">https://github.com/danwoolley/reso_plugin</a>}, html)
     assert_includes html, %(<blockquote class="prompt">Compare MLS-A and MLS-B on five Irvine listings</blockquote>)
     assert_includes html, "https://a.example.com/odata/Property?$filter=City eq &#39;Irvine&#39;&amp;$top=5", "the query URL is shown readable"
     assert_includes html, "%24filter=City%20eq%20%27Irvine%27", "and exactly as sent"

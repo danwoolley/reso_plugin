@@ -55,7 +55,7 @@ module ResoCli
   end
   CONFIG_HEADER      = <<~YAML
     # reso_cli MLS connections. Contains credentials: don't commit or share this file.
-    # Managed by `reso_cli add / use / remove` (or /mls:setup and /mls:use in Claude Code).
+    # Managed by `mls add / use / remove` (or /mls:setup and /mls:use in Claude Code).
   YAML
 
   # The metadata cache file's id for a connection: a hash of its endpoint and the parts of its
@@ -120,7 +120,7 @@ module ResoCli
       when "search"    then cmd_search(args)
       when "get"       then cmd_get(args)
       when "count"     then cmd_count(args)
-      when "mls"       then cmd_mls(args)
+      when "list", "mls" then cmd_mls(args)
       when "use"       then cmd_use(args)
       when "add"       then cmd_add(args)
       when "remove"    then cmd_remove(args)
@@ -140,10 +140,10 @@ module ResoCli
       when "debug"     then cmd_debug(args)
       when "doctor"    then exit Doctor.run(args)
       when "feedback"  then cmd_feedback(args)
-      when "update"    then abort "Run updates through the wrapper: bin/reso_cli update"
+      when "update"    then abort "Run updates through the wrapper: bin/mls update"
       when "help", nil, "-h", "--help" then cmd_help
       else
-        abort "Unknown command: #{command}. Run 'reso_cli help' for usage."
+        abort "Unknown command: #{command}. Run 'mls help' for usage."
       end
     rescue ResoTransport::AccessDenied => e
       abort "Error: #{e.message}"
@@ -175,7 +175,7 @@ module ResoCli
       @config ||= begin
         name = active_mls_name
         entry = mls_entries[name]
-        abort "Active MLS '#{name}' is not defined. Run 'reso_cli mls' to list MLSs." unless entry
+        abort "Active MLS '#{name}' is not defined. Run 'mls list' to list MLSs." unless entry
         symbolize(entry)
       end
     end
@@ -225,7 +225,7 @@ module ResoCli
 
     def mls_entries(require_any: true)
       entries = config_file["mls"]
-      abort "No MLSs configured yet. Run /mls:setup in Claude Code (or 'reso_cli add') to add one." if require_any && entries.empty?
+      abort "No MLSs configured yet. Run /mls:setup in Claude Code (or 'mls add') to add one." if require_any && entries.empty?
       entries
     end
 
@@ -235,7 +235,7 @@ module ResoCli
       name = config_file["active"]
       return name if name && mls_entries.key?(name)
       return mls_entries.keys.first if mls_entries.size == 1
-      abort "No active MLS set. Choose one with 'reso_cli use NAME' (see 'reso_cli mls')."
+      abort "No active MLS set. Choose one with 'mls use NAME' (see 'mls list')."
     end
 
     def find_mls_name(query)
@@ -371,7 +371,7 @@ module ResoCli
     # List configured MLSs (never prints credentials)
     def cmd_mls(_args)
       entries = mls_entries(require_any: false)
-      warn "No MLSs configured yet. Run /mls:setup in Claude Code (or 'reso_cli add') to add one." if entries.empty?
+      warn "No MLSs configured yet. Run /mls:setup in Claude Code (or 'mls add') to add one." if entries.empty?
       active = entries.empty? ? nil : active_mls_name_or_nil
       output = entries.map do |name, entry|
         info = { name: name, endpoint: entry["endpoint"], auth: auth_type(entry), active: name == active }
@@ -390,7 +390,7 @@ module ResoCli
     # Set the active MLS by name (case-insensitive)
     def cmd_use(args)
       query = args.join(" ").strip
-      abort "Usage: reso_cli use NAME (see 'reso_cli mls')" if query.empty?
+      abort "Usage: mls use NAME (see 'mls list')" if query.empty?
 
       name = find_mls_name(query)
       abort "No MLS named '#{query}'. Available: #{mls_entries.keys.join(', ')}" unless name
@@ -406,8 +406,8 @@ module ResoCli
     def cmd_add(args)
       opts = { scope: "", activate: true, filters: [], check: true, force: false }
       parser = OptionParser.new do |o|
-        o.banner = "Usage: reso_cli add NAME --endpoint URL (--token TOKEN | --token-url URL --client-id ID --client-secret SECRET [--scope SCOPE])\n" \
-                   "       reso_cli add NAME --from-postman FILE [--postman-auth AUTH_NAME] [--endpoint URL]\n" \
+        o.banner = "Usage: mls add NAME --endpoint URL (--token TOKEN | --token-url URL --client-id ID --client-secret SECRET [--scope SCOPE])\n" \
+                   "       mls add NAME --from-postman FILE [--postman-auth AUTH_NAME] [--endpoint URL]\n" \
                    "       Either form takes --filter EXPR (repeatable) to add a standing filter to every query"
         o.on("--endpoint URL", "OData service root, e.g. https://api.example.com/odata") { |v| opts[:endpoint] = v }
         o.on("--token TOKEN", "Static bearer token") { |v| opts[:token] = v }
@@ -416,7 +416,7 @@ module ResoCli
         o.on("--client-secret SECRET", "OAuth2 client secret") { |v| opts[:client_secret] = v }
         o.on("--scope SCOPE", "OAuth2 scope (default: none)") { |v| opts[:scope] = v }
         o.on("--from-postman FILE", "Read auth settings from a Postman collection") { |v| opts[:postman] = v }
-        o.on("--postman-auth NAME", "Which auth in the collection to use (see 'reso_cli postman FILE')") { |v| opts[:postman_auth] = v }
+        o.on("--postman-auth NAME", "Which auth in the collection to use (see 'mls postman FILE')") { |v| opts[:postman_auth] = v }
         o.on("--replace", "Replace an existing MLS with the same name") { opts[:replace] = true }
         o.on("--no-activate", "Don't make the new MLS active") { opts[:activate] = false }
         o.on("--filter EXPR", "Standing OData filter for every query, e.g. \"OriginatingSystemName eq 'CRMLS'\" (repeatable)") { |v| opts[:filters] << v }
@@ -496,7 +496,7 @@ module ResoCli
       output[:filters] = filters if filters.any?
       if filter_errors.any?
         output[:filter_errors] = filter_errors
-        output[:note] = "The MLS was saved without these filters. Fix them and add them with 'reso_cli filter add EXPR --mls #{name}'."
+        output[:note] = "The MLS was saved without these filters. Fix them and add them with 'mls filter add EXPR --mls #{name}'."
       end
       puts JSON.pretty_generate(output)
       exit 1 if filter_errors.any?
@@ -504,7 +504,7 @@ module ResoCli
 
     def cmd_remove(args)
       query = args.join(" ").strip
-      abort "Usage: reso_cli remove NAME (see 'reso_cli mls')" if query.empty?
+      abort "Usage: mls remove NAME (see 'mls list')" if query.empty?
 
       name = find_mls_name(query)
       abort "No MLS named '#{query}'. Available: #{mls_entries(require_any: false).keys.join(', ')}" unless name
@@ -565,7 +565,7 @@ module ResoCli
 
     # Rename an MLS connection. Its endpoint, credentials and active status stay the same.
     def cmd_rename(args)
-      abort "Usage: reso_cli rename OLD_NAME NEW_NAME (see 'reso_cli mls')" unless args.size == 2
+      abort "Usage: mls rename OLD_NAME NEW_NAME (see 'mls list')" unless args.size == 2
 
       query, new_name = args.map(&:strip)
       abort "The new name can't be empty" if new_name.empty?
@@ -587,12 +587,12 @@ module ResoCli
     # -- Standing filters (an MLS's "filters" list, ANDed into every query; see MlsFilters) --
 
     FILTER_USAGE = <<~USAGE.freeze
-      Usage: reso_cli filter [list]                 Show the active MLS's standing filters
-             reso_cli filter add "EXPR"           Check a filter (metadata + live feed) and save it
-             reso_cli filter remove NUMBER|"EXPR" Remove one (NUMBER as shown by 'filter list', from 1)
-             reso_cli filter clear                Remove them all
-             reso_cli filter test                 Re-check every saved filter against the live feed
-             reso_cli filter values FIELD         Show a field's allowed values and the values in use
+      Usage: mls filter [list]                 Show the active MLS's standing filters
+             mls filter add "EXPR"           Check a filter (metadata + live feed) and save it
+             mls filter remove NUMBER|"EXPR" Remove one (NUMBER as shown by 'filter list', from 1)
+             mls filter clear                Remove them all
+             mls filter test                 Re-check every saved filter against the live feed
+             mls filter values FIELD         Show a field's allowed values and the values in use
       Options: --mls NAME (default: the active MLS), --no-check and --force (add only), --sample N (values only)
     USAGE
 
@@ -630,7 +630,7 @@ module ResoCli
         puts JSON.pretty_generate(test_mls_filters(name))
       when "values"
         field = args.join(" ").strip
-        abort "Usage: reso_cli filter values FIELD [--mls NAME] [--sample N]" if field.empty?
+        abort "Usage: mls filter values FIELD [--mls NAME] [--sample N]" if field.empty?
         puts JSON.pretty_generate(field_values(name, field, sample: (sample || 1000).to_i))
       else
         abort FILTER_USAGE
@@ -722,7 +722,7 @@ module ResoCli
     rescue ResoTransport::RequestError => e
       raise FilterError, "The MLS rejected the filter: #{server_error_text(e)}\n" \
                          "Filters sent: #{filters.join(' and ')}\n" \
-                         "Check the field names and values with 'reso_cli filter values FIELD'."
+                         "Check the field names and values with 'mls filter values FIELD'."
     end
 
     # Run the block with these standing filters in place of the MLS's own
@@ -985,7 +985,7 @@ module ResoCli
           id = arg
         end
       end
-      abort "Usage: reso_cli #{command} LISTING_ID [--output FILE.html] [--no-open]  (MLS number or ListingKey)" unless id
+      abort "Usage: mls #{command} LISTING_ID [--output FILE.html] [--no-open]  (MLS number or ListingKey)" unless id
 
       listing = find_listing_with_media(id)
       abort "No listing found with MLS number or ListingKey '#{id}' on #{active_mls_name}." unless listing
@@ -1030,7 +1030,7 @@ module ResoCli
         abort "Missing value for --mls" unless value
         names << value
       end
-      abort "Give exactly two MLSs to compare, e.g. --mls CDL --mls CRMLS (see 'reso_cli mls')" unless names.size == 2
+      abort "Give exactly two MLSs to compare, e.g. --mls CDL --mls CRMLS (see 'mls list')" unless names.size == 2
 
       names
     end
@@ -1053,7 +1053,7 @@ module ResoCli
           id = arg
         end
       end
-      abort "Usage: reso_cli compare LISTING_ID --mls A --mls B [--output FILE.html] [--no-open]" unless id
+      abort "Usage: mls compare LISTING_ID --mls A --mls B [--output FILE.html] [--no-open]" unless id
 
       a_name = b_name = nil
       a = with_mls(a_query) { |n| a_name = n; find_listing_with_media(id) } || {}
@@ -1225,8 +1225,8 @@ module ResoCli
       File.write(settings_path, YAML.dump(data))
     end
 
-    # reso_cli settings                       show settings
-    # reso_cli settings drive-folder PATH     set the folder reports are copied to
+    # mls settings                       show settings
+    # mls settings drive-folder PATH     set the folder reports are copied to
     def cmd_settings(args)
       key = args.shift
       case key
@@ -1234,7 +1234,7 @@ module ResoCli
         puts JSON.pretty_generate(settings.merge("file" => settings_path))
       when "drive-folder"
         value = args.shift
-        abort "Usage: reso_cli settings drive-folder PATH  (a folder inside your Google Drive for desktop folder)" unless value
+        abort "Usage: mls settings drive-folder PATH  (a folder inside your Google Drive for desktop folder)" unless value
         folder = ResoCli.user_path(value)
         created = !Dir.exist?(folder)
         if created
@@ -1253,11 +1253,11 @@ module ResoCli
 
     # -- Feedback (star the repo, or comment on the "MLSs where this is working" discussion) --
 
-    # reso_cli feedback [status]      whether to offer it, and how it would be sent
-    # reso_cli feedback star          star the repo (with gh), or open the page to click Star
-    # reso_cli feedback comment TEXT  post TEXT on the discussion (with gh), or copy it and open the page
-    # reso_cli feedback off           don't offer it again (also: done)
-    # reso_cli feedback on            offer it again after the next successful setup
+    # mls feedback [status]      whether to offer it, and how it would be sent
+    # mls feedback star          star the repo (with gh), or open the page to click Star
+    # mls feedback comment TEXT  post TEXT on the discussion (with gh), or copy it and open the page
+    # mls feedback off           don't offer it again (also: done)
+    # mls feedback on            offer it again after the next successful setup
     def cmd_feedback(args)
       case (action = args.shift)
       when nil, "status"
@@ -1274,11 +1274,11 @@ module ResoCli
         puts JSON.pretty_generate(feedback_star)
       when "comment"
         text = args.join(" ").strip
-        abort "Usage: reso_cli feedback comment TEXT" if text.empty?
+        abort "Usage: mls feedback comment TEXT" if text.empty?
         abort "That comment is too long (#{text.length} characters; the limit is #{Feedback::MAX_COMMENT})." if text.length > Feedback::MAX_COMMENT
         puts JSON.pretty_generate(feedback_comment(text))
       else
-        abort "Usage: reso_cli feedback [status|star|comment TEXT|off|on]"
+        abort "Usage: mls feedback [status|star|comment TEXT|off|on]"
       end
     end
 
@@ -1313,7 +1313,7 @@ module ResoCli
 
     # -- Debug mode --
 
-    # On when `reso_cli debug on` was run; RESO_CLI_DEBUG=1 or 0 overrides it for one command
+    # On when `mls debug on` was run; RESO_CLI_DEBUG=1 or 0 overrides it for one command
     def debug_on?
       env = ENV["RESO_CLI_DEBUG"].to_s.strip.downcase
       return %w[1 on true yes].include?(env) unless env.empty?
@@ -1323,7 +1323,7 @@ module ResoCli
       false
     end
 
-    # reso_cli debug [on|off|status]
+    # mls debug [on|off|status]
     def cmd_debug(args)
       case (value = args.shift)
       when "on", "off"
@@ -1331,7 +1331,7 @@ module ResoCli
       when nil, "status"
         nil
       else
-        abort "Usage: reso_cli debug [on|off|status]"
+        abort "Usage: mls debug [on|off|status]"
       end
       on = debug_on?
       result = { debug: on }
@@ -1351,7 +1351,7 @@ module ResoCli
       report = Debug.report(names: names, active: (active_mls_name_or_nil rescue nil))
       $stderr.puts("\n#{report}") if report
     rescue StandardError => e
-      $stderr.puts("(reso_cli debug report failed: #{e.class}: #{e.message})")
+      $stderr.puts("(mls debug report failed: #{e.class}: #{e.message})")
     end
 
     # Copy a report's PDF (default: the newest MLS comparison report) into the Drive folder.
@@ -1373,7 +1373,7 @@ module ResoCli
 
       if source == "latest"
         reports = Dir.glob(File.join(CACHE_DIR, "mls-reports", "*.html")).reject { |f| f.end_with?(".print.html") }
-        abort "No MLS comparison reports yet. Make one with 'reso_cli mls-report'." if reports.empty?
+        abort "No MLS comparison reports yet. Make one with 'mls mls-report'." if reports.empty?
         source = reports.max_by { |f| File.mtime(f) }
       else
         source = ResoCli.user_path(source)
@@ -1381,7 +1381,7 @@ module ResoCli
       end
 
       folder = to ? ResoCli.user_path(to) : settings["drive_folder"]
-      abort "No Drive folder set. Set one with: reso_cli settings drive-folder PATH" unless folder
+      abort "No Drive folder set. Set one with: mls settings drive-folder PATH" unless folder
       abort "The Drive folder doesn't exist: #{folder}" unless Dir.exist?(folder)
 
       # The report and its PDF (same name, .pdf), in whichever combination was asked for
@@ -1549,7 +1549,7 @@ module ResoCli
       abort "--months, --radius and --max must be positive" unless months.positive? && radius.positive? && max.positive?
       id = args.shift
       abort "Unexpected argument: #{args.first}" if args.any?
-      abort "Usage: reso_cli comps LISTING_ID [--months 6] [--radius 1] [--max 10] [--output FILE.html] [--no-open] [--no-details]" unless id
+      abort "Usage: mls comps LISTING_ID [--months 6] [--radius 1] [--max 10] [--output FILE.html] [--no-open] [--no-details]" unless id
 
       subject = find_listing_with_media(id)
       abort "No listing found with MLS number or ListingKey '#{id}' on #{active_mls_name}." unless subject
@@ -1691,7 +1691,7 @@ module ResoCli
     # Show the auth settings in a Postman collection (never prints secrets)
     def cmd_postman(args)
       path = args.first
-      abort "Usage: reso_cli postman FILE" unless path
+      abort "Usage: mls postman FILE" unless path
 
       collection = Postman.new(path)
       puts JSON.pretty_generate(collection: collection.collection_name, auths: collection.auths.map(&:summary))
@@ -1709,7 +1709,7 @@ module ResoCli
 
     def cmd_fields(args)
       resource_name = args.shift
-      abort "Usage: reso_cli fields RESOURCE [--match PATTERN]" unless resource_name
+      abort "Usage: mls fields RESOURCE [--match PATTERN]" unless resource_name
 
       pattern = nil
       if args[0] == "--match" && args[1]
@@ -1729,7 +1729,7 @@ module ResoCli
     def cmd_search(args)
       options = parse_query_options(args)
       resource_name = options.delete(:resource)
-      abort "Usage: reso_cli search RESOURCE [options]" unless resource_name
+      abort "Usage: mls search RESOURCE [options]" unless resource_name
 
       resource = resolve_resource(resource_name)
       query = build_query(resource, options)
@@ -1813,7 +1813,7 @@ module ResoCli
     def cmd_get(args)
       resource_name = args.shift
       key = args.shift
-      abort "Usage: reso_cli get RESOURCE KEY [--select FIELD1,FIELD2] [--output FILE] [--include-protected]" unless resource_name && key
+      abort "Usage: mls get RESOURCE KEY [--select FIELD1,FIELD2] [--output FILE] [--include-protected]" unless resource_name && key
 
       select_fields = nil
       output_file = nil
@@ -1840,7 +1840,7 @@ module ResoCli
       unless record
         pk = resource.primary_key || "key"
         if MlsFilters.applicable(resource).any?
-          abort "No #{resource_name} with #{pk} #{key} matches this MLS's standing filters (see 'reso_cli filter list')."
+          abort "No #{resource_name} with #{pk} #{key} matches this MLS's standing filters (see 'mls filter list')."
         end
         abort "No #{resource_name} with #{pk} #{key}."
       end
@@ -1862,7 +1862,7 @@ module ResoCli
     def cmd_count(args)
       options = parse_query_options(args)
       resource_name = options.delete(:resource)
-      abort "Usage: reso_cli count RESOURCE [options]" unless resource_name
+      abort "Usage: mls count RESOURCE [options]" unless resource_name
       abort "--output, --all and --max only work with search" if options[:output] || options[:all] || options[:max]
 
       resource = resolve_resource(resource_name)
@@ -1876,7 +1876,7 @@ module ResoCli
       puts <<~HELP
         reso_cli - Query the local MLS via RESO Web API
 
-        Usage: reso_cli COMMAND [options]
+        Usage: mls COMMAND [options]
 
         Commands:
           resources                     List available resources
@@ -1884,15 +1884,15 @@ module ResoCli
           search RESOURCE [options]     Search records
           get RESOURCE KEY              Get a single record by key
           count RESOURCE [options]      Count matching records
-          mls                           List configured MLSs (marks the active one)
+          list                          List configured MLSs (marks the active one; also: mls)
           use NAME                      Switch the active MLS
-          add NAME [options]            Add an MLS connection (run 'reso_cli add --help')
+          add NAME [options]            Add an MLS connection (run 'mls add --help')
           remove NAME                   Remove an MLS connection
           rename OLD NEW                Rename an MLS connection (endpoint and credentials unchanged)
           filter [list|add|remove|clear|test|values] [--mls NAME]
                                         Standing OData filters ANDed into every query to an MLS, e.g.
                                         filter add "OriginatingSystemName eq 'CRMLS'" (checked against the
-                                        metadata and live feed before it's saved; run 'reso_cli filter' for more)
+                                        metadata and live feed before it's saved; run 'mls filter' for more)
           test [--all]                  Check that the active MLS (or every MLS) accepts your credentials
           refresh [--all]               Re-download the active MLS's metadata (--all: clear every cache)
           photos LISTING_ID             Open a photo slideshow for a listing (MLS number or ListingKey)
@@ -1965,16 +1965,16 @@ module ResoCli
         Config: ~/.config/reso_cli/mls.yml (override with RESO_CLI_CONFIG)
 
         Examples:
-          reso_cli resources
-          reso_cli fields Property
-          reso_cli fields Property --match "List|Price"
-          reso_cli search Property --eq City=Austin --ge ListPrice=500000 --top 10
-          reso_cli search Property --filter "City eq 'Austin' and ListPrice ge 500000" --top 10
-          reso_cli search Property --select ListingKey,City,ListPrice,BedroomsTotal --top 5
-          reso_cli get Property 12345
-          reso_cli get Property 12345 --select ListingKey,City,ListPrice
-          reso_cli count Property --eq City=Austin
-          reso_cli search Property --eq City=Austin --eq StandardStatus=Active --all --output austin.csv
+          mls resources
+          mls fields Property
+          mls fields Property --match "List|Price"
+          mls search Property --eq City=Austin --ge ListPrice=500000 --top 10
+          mls search Property --filter "City eq 'Austin' and ListPrice ge 500000" --top 10
+          mls search Property --select ListingKey,City,ListPrice,BedroomsTotal --top 5
+          mls get Property 12345
+          mls get Property 12345 --select ListingKey,City,ListPrice
+          mls count Property --eq City=Austin
+          mls search Property --eq City=Austin --eq StandardStatus=Active --all --output austin.csv
       HELP
     end
 
@@ -2076,7 +2076,7 @@ module ResoCli
           options[:max] = val.to_i
           i += 2
         else
-          abort "Unknown option: #{arg}. Run 'reso_cli help' for usage."
+          abort "Unknown option: #{arg}. Run 'mls help' for usage."
         end
       end
 

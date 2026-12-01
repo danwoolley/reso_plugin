@@ -1,6 +1,6 @@
 require "test_helper"
 
-# `reso_cli update` for a copy installed as a Claude Code plugin. Claude Code keeps each installed
+# `mls update` for a copy installed as a Claude Code plugin. Claude Code keeps each installed
 # version in ~/.claude/plugins/cache/<marketplace>/<plugin>/<version>/. The tests lay out two
 # versions that way and use a fake `claude` command that "updates" from one to the other.
 class PluginUpdateTest < Minitest::Test
@@ -51,7 +51,7 @@ class PluginUpdateTest < Minitest::Test
       "RESO_PLUGIN_SYSTEM_GEMS" => "1"
     }
     %w[BUNDLE_GEMFILE BUNDLE_BIN_PATH BUNDLER_SETUP BUNDLER_VERSION RUBYOPT RESO_PLUGIN_DATA CLAUDE_PLUGIN_DATA].each { |k| env[k] = nil }
-    out, err, status = Open3.capture3(env, File.join(@old_root, "bin", "reso_cli"), "update", chdir: @tmpdir)
+    out, err, status = Open3.capture3(env, File.join(@old_root, "bin", "mls"), "update", chdir: @tmpdir)
     CliHelper::Result.new(out, err, status)
   end
 
@@ -74,21 +74,21 @@ class PluginUpdateTest < Minitest::Test
     result = update
     assert result.success?, result.stdout + result.stderr
     assert_equal ["plugin marketplace update reso-plugin", "plugin update mls@reso-plugin", "plugin list --json"], calls
-    assert_includes result.stdout, "Updated reso_cli from 1.0.0 to 1.1.0."
+    assert_includes result.stdout, "Updated the MLS plugin from 1.0.0 to 1.1.0."
     assert_includes result.stdout, "* You can now ask for open houses."
     refute_includes result.stdout, "First release"
     assert_includes result.stdout, "/reload-plugins"
     # The doctor that runs is the new version's
-    assert_match(/^reso_cli doctor$/, result.stdout)
+    assert_match(/^mls doctor$/, result.stdout)
     assert_match(/✓ Ruby gems: installed/, result.stdout)
   end
 
   def test_says_when_already_up_to_date
     result = update
     assert result.success?, result.stdout + result.stderr
-    assert_includes result.stdout, "reso_cli is already up to date (version 1.0.0)."
+    assert_includes result.stdout, "The MLS plugin is already up to date (version 1.0.0)."
     refute_includes result.stdout, "/reload-plugins"
-    assert_match(/^reso_cli doctor$/, result.stdout)
+    assert_match(/^mls doctor$/, result.stdout)
   end
 
   def test_reports_a_failed_update
@@ -108,7 +108,7 @@ class PluginUpdateTest < Minitest::Test
   # The gems go in Claude Code's data folder for the plugin, which survives updates
   def test_gems_go_in_the_plugin_data_folder
     env = { "RESO_PLUGIN_DATA" => nil, "CLAUDE_PLUGIN_DATA" => nil, "BUNDLE_GEMFILE" => nil, "RESO_PLUGIN_SYSTEM_GEMS" => nil }
-    out, status = Open3.capture2e(env, "bash", "-c", <<~SH, "probe", File.join(@old_root, "bin", "reso_cli"))
+    out, status = Open3.capture2e(env, "bash", "-c", <<~SH, "probe", File.join(@old_root, "bin", "mls"))
       # Print what the wrapper would set up, without running anything
       sed -n '/^data_dir()/,/^export RESO_PLUGIN_DATA/p' "$1" > "#{@tmpdir}/probe.sh"
       ROOT="#{@old_root}"

@@ -61,6 +61,6 @@ class SlideshowTest < Minitest::Test
   def test_cli_requires_a_listing_id
     result = cli("photos")
     refute result.success?
-    assert_match(/Usage: reso_cli photos LISTING_ID/, result.stderr)
+    assert_match(/Usage: mls photos LISTING_ID/, result.stderr)
   end
 end

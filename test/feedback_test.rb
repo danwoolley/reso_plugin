@@ -1,6 +1,6 @@
 require "test_helper"
 
-# `reso_cli feedback`: star the repo or comment on the discussion, through a fake `gh`.
+# `mls feedback`: star the repo or comment on the discussion, through a fake `gh`.
 class FeedbackTest < Minitest::Test
   include CliHelper
 

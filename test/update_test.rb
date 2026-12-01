@@ -2,7 +2,7 @@ require "test_helper"
 require "pty"
 require "timeout"
 
-# `reso_cli update` in a git checkout of the plugin: pull the latest version, install new gems,
+# `mls update` in a git checkout of the plugin: pull the latest version, install new gems,
 # run doctor. Each test makes an "upstream" clone of this repo and a "user" clone of that,
 # entirely offline. (plugin_update_test.rb covers copies installed as a Claude Code plugin.)
 class UpdateTest < Minitest::Test
@@ -15,7 +15,7 @@ class UpdateTest < Minitest::Test
     git(@tmpdir, "clone", "-q", APP_ROOT, @upstream)
     git(@upstream, "checkout", "-q", "-B", "main")
     # Use this working copy's wrapper and doctor, so uncommitted changes are what's tested
-    %w[bin/reso_cli libexec/git-update libexec/plugin-update].each do |file|
+    %w[bin/mls libexec/git-update libexec/plugin-update].each do |file|
       FileUtils.mkdir_p(File.dirname(File.join(@upstream, file)))
       FileUtils.cp(File.join(APP_ROOT, file), File.join(@upstream, file))
     end
@@ -59,7 +59,7 @@ class UpdateTest < Minitest::Test
   end
 
   def update(dir = @user)
-    out, err, status = Open3.capture3(env, File.join(dir, "bin", "reso_cli"), "update", chdir: @tmpdir)
+    out, err, status = Open3.capture3(env, File.join(dir, "bin", "mls"), "update", chdir: @tmpdir)
     CliHelper::Result.new(out, err, status)
   end
 
@@ -76,12 +76,12 @@ class UpdateTest < Minitest::Test
     assert result.success?, result.stdout + result.stderr
     assert_equal head(@upstream), head(@user)
     assert File.exist?(File.join(@user, "NEW_FEATURE.md"))
-    assert_match(/Updated reso_cli from #{before[0, 7]} to #{head(@user)[0, 7]} \(2 change\(s\)\):/, result.stdout)
+    assert_match(/Updated the MLS plugin from #{before[0, 7]} to #{head(@user)[0, 7]} \(2 change\(s\)\):/, result.stdout)
     assert_match(/  - Document the new feature\n  - Add a new feature/, result.stdout)
     assert_includes result.stdout, "The README changed. To see how: git diff #{before} #{head(@user)} -- README.md"
     refute_match(/CHANGELOG changed/, result.stdout)
     refute_match(/skills or hooks changed/, result.stdout)
-    assert_match(/^reso_cli doctor$/, result.stdout)
+    assert_match(/^mls doctor$/, result.stdout)
     assert_match(/✓ Ruby gems: installed/, result.stdout)
   end
 
@@ -94,7 +94,7 @@ class UpdateTest < Minitest::Test
     output = +""
     status = nil
     pager = "echo PAGER-RAN; cat >/dev/null"
-    PTY.spawn(env.merge("GIT_PAGER" => pager, "PAGER" => pager), File.join(@user, "bin", "reso_cli"), "update",
+    PTY.spawn(env.merge("GIT_PAGER" => pager, "PAGER" => pager), File.join(@user, "bin", "mls"), "update",
               chdir: @tmpdir) do |reader, _writer, pid|
       Timeout.timeout(120) do
         loop { output << reader.readpartial(4096) }
@@ -107,13 +107,13 @@ class UpdateTest < Minitest::Test
     assert status.success?, output
     refute_includes output, "PAGER-RAN"
     assert_includes output, "  - Add a new feature"
-    assert_includes output, "reso_cli doctor"
+    assert_includes output, "mls doctor"
   end
 
   def test_says_when_already_up_to_date
     result = update
     assert result.success?, result.stdout + result.stderr
-    assert_match(/reso_cli is already up to date\./, result.stdout)
+    assert_match(/The MLS plugin is already up to date\./, result.stdout)
     refute_match(/README changed/, result.stdout)
   end
 
@@ -135,7 +135,7 @@ class UpdateTest < Minitest::Test
     result = update
     refute result.success?
     assert_equal before, head(@user)
-    assert_match(/Didn't update: these reso_cli files have local changes/, result.stderr)
+    assert_match(/Didn't update: these plugin files have local changes/, result.stderr)
     assert_match(/README\.md/, result.stderr)
     assert_match(/git stash/, result.stderr)
     assert_match(/my notes/, File.read(File.join(@user, "README.md")))

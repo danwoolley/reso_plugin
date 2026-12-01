@@ -1,11 +1,11 @@
 #!/bin/bash
-# reso_cli, as shipped in the MLS plugin for Claude Code.
+# mls: the command-line tool inside the MLS plugin for Claude Code.
 #
 # Claude Code puts this plugin's bin/ folder on the PATH of its Bash tool, so Claude (and the
-# skills) run it as plain `reso_cli`. It also works from a terminal: run it by its full path,
+# skills) run it as plain `mls`. It also works from a terminal: run it by its full path,
 # or from a git checkout of the plugin.
 #
-# reso_cli's Ruby gems aren't kept in the plugin folder, which Claude Code replaces on every
+# Its Ruby gems aren't kept in the plugin folder, which Claude Code replaces on every
 # update. They go in a data folder that survives updates (see data_dir below).
 
 # Remember where the user ran us from, so relative file paths still work
@@ -74,11 +74,11 @@ fi
 ruby_missing() {
   local current
   current="$(ruby -e 'print RUBY_VERSION' 2>/dev/null || echo "not installed")"
-  echo "reso_cli needs Ruby 3.3 or newer (found: $current)."
+  echo "The MLS plugin needs Ruby 3.3 or newer (found: $current)."
   case "$(uname -s)" in
     Darwin)
       if command -v brew >/dev/null 2>&1; then
-        echo "      → brew install ruby   (no PATH changes needed; reso_cli finds Homebrew's Ruby)"
+        echo "      → brew install ruby   (no PATH changes needed; mls finds Homebrew's Ruby)"
       else
         echo "      → Install Homebrew from https://brew.sh (its installer asks for your Mac password),"
         echo "        then run: brew install ruby"
@@ -95,15 +95,15 @@ ruby_missing() {
   esac
 }
 
-# `reso_cli doctor` checks everything reso_cli needs. It runs with plain Ruby, so it works
+# `mls doctor` checks everything mls needs. It runs with plain Ruby, so it works
 # before the gems are installed; only a missing or too-old Ruby is reported here.
 if [ "$1" = "doctor" ]; then
   if ! ruby_ok; then
-    echo "reso_cli doctor"
+    echo "mls doctor"
     echo
     echo "  ✗ Ruby: $(ruby_missing)"
     echo
-    echo "Fix this, then run reso_cli doctor again to check the rest."
+    echo "Fix this, then run mls doctor again to check the rest."
     exit 1
   fi
   shift
@@ -116,26 +116,26 @@ if ! ruby_ok; then
 fi
 
 if ! command -v bundle >/dev/null 2>&1; then
-  echo "reso_cli needs Bundler. Install it with: gem install bundler" >&2
+  echo "The MLS plugin needs Bundler. Install it with: gem install bundler" >&2
   exit 1
 fi
 
-# `reso_cli setup` installs the gems into the data folder. `--if-needed` (used by the plugin's
+# `mls setup` installs the gems into the data folder. `--if-needed` (used by the plugin's
 # SessionStart hook) does nothing when they're already there, and says nothing unless it fails.
 if [ "$1" = "setup" ]; then
   if [ "$2" = "--if-needed" ]; then
     bundle check >/dev/null 2>&1 && exit 0
     mkdir -p "$DATA" || exit 1
-    out="$(bundle install --quiet 2>&1)" || { echo "reso_cli couldn't install its Ruby gems:" >&2; echo "$out" >&2; exit 1; }
+    out="$(bundle install --quiet 2>&1)" || { echo "The MLS plugin couldn't install its Ruby gems:" >&2; echo "$out" >&2; exit 1; }
     exit 0
   fi
   mkdir -p "$DATA" || exit 1
-  echo "Installing reso_cli's Ruby gems into $BUNDLE_PATH ..."
-  bundle install --quiet && echo "reso_cli is ready. Next: run /mls:setup in Claude Code (or reso_cli add) to add an MLS. To check your setup at any time: reso_cli doctor"
+  echo "Installing the MLS plugin's Ruby gems into $BUNDLE_PATH ..."
+  bundle install --quiet && echo "The MLS plugin is ready. Next: run /mls:setup in Claude Code (or mls add) to add an MLS. To check your setup at any time: mls doctor"
   exit $?
 fi
 
-# `reso_cli update`: when installed as a Claude Code plugin, Claude Code updates it. In a git
+# `mls update`: when installed as a Claude Code plugin, Claude Code updates it. In a git
 # checkout (for development), pull instead. Either way, it then installs any new gems and runs
 # `doctor --offline` from the new version.
 if [ "$1" = "update" ]; then
@@ -147,9 +147,9 @@ fi
 
 if ! bundle check >/dev/null 2>&1; then
   # The SessionStart hook normally installs them; this covers the first run in a terminal
-  echo "Installing reso_cli's Ruby gems (first run only)..." >&2
+  echo "Installing the MLS plugin's Ruby gems (first run only)..." >&2
   mkdir -p "$DATA" && bundle install --quiet >&2 || {
-    echo "reso_cli's Ruby gems couldn't be installed. Run: reso_cli doctor" >&2
+    echo "The MLS plugin's Ruby gems couldn't be installed. Run: mls doctor" >&2
     exit 1
   }
 fi
