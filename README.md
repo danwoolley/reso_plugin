@@ -1,4 +1,4 @@
-# MLS plugin for Claude Code :lobster:
+# Claude Code plugin for RESO MLS access! :lobster:
 
 Ask Claude about MLS listings in plain English, through your own RESO Web API connections. Connect to as many MLS servers as you like and switch between them. You can open a listing's photos or a full portal-style details page, see comparable sales, compare feeds, and save results to a spreadsheet (CSV) or JSON file.
 
@@ -112,16 +112,16 @@ Just ask. The plugin's skills tell Claude when and how to use the `reso-plugin` 
 ```text
 /reso-plugin:setup                # add an MLS, or replace its credentials
 /reso-plugin:use                  # pick the active MLS from a list
-/reso-plugin:use CRMLS            # or choose by name
+/reso-plugin:use MLS-A            # or choose by name
 /reso-plugin:use list             # see your MLSs, which one is active, and when tokens expire
 /reso-plugin:use check            # check that every MLS is working
-/reso-plugin:use remove ACTRIS    # remove one (Claude asks you to confirm first)
+/reso-plugin:use remove MLS-C    # remove one (Claude asks you to confirm first)
 /reso-plugin:debug on             # show every request sent to the MLS (see Debug mode)
 /reso-plugin:update               # update the plugin
 /reso-plugin:search …             # ask a question about listings (plain requests do this too)
 ```
 
-Plain requests like "switch to CRMLS", "which MLS am I using?", "are all my MLSs working?", "add another MLS" or "remove ACTRIS" work too.
+Plain requests like "switch to MLS-A", "which MLS am I using?", "are all my MLSs working?", "add another MLS" or "remove MLS-C" work too.
 
 Claude Code asks your permission the first time Claude runs an `reso-plugin` command in a session, unless a skill already allowed it. To stop being asked, add `"Bash(reso-plugin *)"` to `permissions.allow` in `~/.claude/settings.json`.
 
@@ -130,10 +130,10 @@ Claude Code asks your permission the first time Claude runs an `reso-plugin` com
 An MLS can carry **standing filters** that are added to every query sent to it. They're handy for a nationwide feed when you only want one MLS's listings:
 
 ```text
-On cdl-crmls-bo, only show listings from CRMLS
+On MLS-B, only show listings from MLS-A
 ```
 
-Claude turns that into `OriginatingSystemName eq 'CRMLS'` and runs `reso-plugin filter add`. Before the filter is saved, it's checked against the MLS's metadata (field names, and enum values) and the live feed (the MLS must accept it, and it must match some listings), and you see how many listings it leaves. You can add several; they're ANDed together.
+Claude turns that into `OriginatingSystemName eq 'MLS-A'` and runs `reso-plugin filter add`. Before the filter is saved, it's checked against the MLS's metadata (field names, and enum values) and the live feed (the MLS must accept it, and it must match some listings), and you see how many listings it leaves. You can add several; they're ANDed together.
 
 
 ## Updating
@@ -173,7 +173,7 @@ The plugin runs only on your computer, so its author can't see who uses it. Afte
 
 Both go through your own GitHub account, and nothing is sent unless you choose it. If the [GitHub CLI](https://cli.github.com) (`gh`) is installed and signed in, Claude stars or posts for you. Otherwise it opens the page in your browser and, for a comment, copies the text so you can paste it. A comment is public, and Claude shows you the exact text before posting. It never includes your endpoint or credentials.
 
-From a terminal: `reso-plugin feedback star`, `reso-plugin feedback comment "Working with CRMLS"`, or `reso-plugin feedback off` to stop the offer.
+From a terminal: `reso-plugin feedback star`, `reso-plugin feedback comment "Working with MLS-A"`, or `reso-plugin feedback off` to stop the offer.
 
 
 ## Where your credentials are stored
@@ -222,7 +222,7 @@ reso-plugin list           # list your MLSs
 reso-plugin use "My MLS"   # switch
 reso-plugin remove "My MLS"
 
-reso-plugin filter add "OriginatingSystemName eq 'CRMLS'" --mls cdl-crmls-bo
+reso-plugin filter add "OriginatingSystemName eq 'MLS-A'" --mls MLS-B
 reso-plugin filter values OriginatingSystemName   # see the values in use
 reso-plugin filter list                           # numbered, for 'filter remove N'
 reso-plugin filter test                           # re-check them all against the live feed
@@ -269,7 +269,7 @@ show me pictures of 85 Sedgewick in Irvine
 
 Claude opens a slideshow of every photo, in order, in your browser. The page has the address, price, beds/baths and MLS number at the top, previous/next arrows (the arrow keys work too) and a strip of thumbnails. The page is saved on your computer (under `~/.cache/reso_plugin/photos/`) and isn't published anywhere.
 
-Some MLSs issue photo links that expire after about an hour (CRMLS through Trestle does). If the photos stop loading, ask again and Claude rebuilds the page with fresh links.
+Some MLSs issue photo links that expire after about an hour. If the photos stop loading, ask again and Claude rebuilds the page with fresh links.
 
 From the shell:
 
@@ -337,7 +337,7 @@ If you have two connections that should carry the same listings, for example a d
 **One listing, side by side:**
 
 ```text
-compare listing OC26210043 between CDL and CRMLS
+compare listing OC26210043 between MLS-B and MLS-A
 ```
 
 This opens a page that lines the two records up field by field. It counts the fields that are **different**, **only in one feed**, the **same value in a different format** (e.g. `949-572-5372` vs `9495725372`), **system fields** (each system's own keys, IDs and timestamps, which are expected to differ) and the **same**. Both feeds' photos are shown as well.
@@ -351,7 +351,7 @@ Differences are coloured like a GitHub diff. The first feed you name is the **ba
 **Many listings, as a report:**
 
 ```text
-compare all active listings in Irvine between CDL and CRMLS and save a report to ~/analysis
+compare all active listings in Irvine between MLS-B and MLS-A and save a report to ~/analysis
 ```
 
 The plugin pulls the matching listings from both feeds, matches them by MLS number and writes a Markdown report. It covers:
@@ -364,10 +364,10 @@ The plugin pulls the matching listings from both feeds, matches them by MLS numb
 From the shell:
 
 ```bash
-reso-plugin compare OC26210043 --mls CRMLS --mls CDL
-reso-plugin compare-report --mls CDL --mls CRMLS --eq City=Irvine --eq StandardStatus=Active \
+reso-plugin compare OC26210043 --mls MLS-A --mls MLS-B
+reso-plugin compare-report --mls MLS-B --mls MLS-A --eq City=Irvine --eq StandardStatus=Active \
   --output irvine-report.md --save-data irvine-data
-reso-plugin compare-report --mls CDL --mls CRMLS --ids OC26210043,OC26219911    # or --ids-file ids.txt
+reso-plugin compare-report --mls MLS-B --mls MLS-A --ids OC26210043,OC26219911    # or --ids-file ids.txt
 ```
 
 **Speed and listing quality, in one HTML report:**
@@ -391,7 +391,7 @@ The first MLS you name is the baseline. Only listings both MLSs have are compare
 From the shell:
 
 ```bash
-reso-plugin mls-report --mls CRMLS --mls CDL --eq City=Irvine --top 5 --prompt "five recently updated Irvine listings"
+reso-plugin mls-report --mls MLS-A --mls MLS-B --eq City=Irvine --top 5 --prompt "five recently updated Irvine listings"
 reso-plugin settings drive-folder "$HOME/Library/CloudStorage/GoogleDrive-you@example.com/My Drive/MLS Reports"
 reso-plugin copy-report                 # the newest report's PDF; or give a file path (--with-html adds the HTML)
 ```
