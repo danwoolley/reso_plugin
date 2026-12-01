@@ -87,7 +87,7 @@ class ChartCommandTest < Minitest::Test
     first = data_paths.first
     assert_includes first, "$select=CloseDate,ClosePrice", "only the chart's fields"
     assert_includes first, "$filter=City eq 'Irvine' and CloseDate ge 2024-01-01"
-    assert_includes first, "$top=200"
+    assert_includes first, "$top=1000", "big pages, since $select keeps records small"
     assert_equal 2, data_paths.size, "followed the next link"
 
     html = File.read(out)

@@ -1,7 +1,7 @@
 {
   "name": "reso-plugin",
   "displayName": "MLS (RESO Web API)",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Ask Claude about MLS listings through your own RESO Web API connections: search, market stats, photos, portal-style details pages, comps, feed comparisons and CSV/JSON exports. Runs on your computer; credentials and listing remarks/photos stay out of the conversation.",
   "author": {
     "name": "Dan Woolley",

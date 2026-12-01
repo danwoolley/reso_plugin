@@ -97,7 +97,7 @@ Agents' written remarks, listing photos and virtual tours are creative work owne
 
 - **`search` and `get` leave it out of printed results.** Fields such as `PublicRemarks`, `PrivateRemarks`, `Media`, `MediaURL` and `VirtualTourURL*` are dropped, and the output names them under `protected_fields_omitted`. Facts such as price, dates, beds and size are unaffected.
 - **Pass `--include-protected` only when the user asks** in this conversation to see that content here, e.g. "what does the description say?". Otherwise, offer `details` so they can read it in their browser.
-- **Don't read protected fields from saved files.** Files saved with `--output` keep every field. Use `--select` so they contain only what's needed. When a script analyzes a saved file, print only facts (prices, dates, counts), never remarks or media or tour links.
+- **Don't read protected fields from saved files.** Files saved with `--output` keep every field. Use `--select` so they contain only what's needed. When a script analyzes a saved file, print only facts (prices, dates, counts), never remarks or media or tour links. For counts, medians, percentiles and the like, use `stats` instead of a script.
 - **Don't open the pages that `photos`, `details`, `comps`, `compare`, `mls-report` and `chart` build** (under `~/.cache/reso_plugin/`) with Read, Grep or shell commands. They're for the user's browser. Report the path and counts the command printed. The plugin's guard hook blocks reading those folders.
 - **Don't look at, download or describe photos** unless the user asks.
 - **For comparison reports,** summarize differences by field name and count. Don't quote remarks from them.
@@ -133,6 +133,29 @@ Use these when the user wants to check one MLS connection against another, e.g. 
   reso-plugin copy-report /path/to/report.html
   ```
   This copies the report's **PDF** into the user's Drive folder on this computer, and Google Drive for desktop syncs it. Only the PDF is copied, since Drive shows HTML files as code; add `--with-html` only if the user asks for the HTML too. Its contents are never printed. If the report has no PDF (Chrome missing), say so instead of copying the HTML. If no folder is set yet, ask the user which folder to use: it should be inside their Google Drive for desktop folder (usually `~/Library/CloudStorage/GoogleDrive-<account>/My Drive/...`). Then set it with `reso-plugin settings drive-folder "<PATH>"` and copy. **Never upload a report through a Google Drive connector or any other tool**: that would mean reading its remarks and photo links (see **Protected listing content**).
+
+## Summary numbers (stats)
+
+For questions answered by a few numbers about many listings ("what's the median sold price in Irvine this year?", "average days on market by month", "how many active listings per city?", "the 25th and 75th percentile price of condos vs houses"), use `reso-plugin stats`. **Don't pull the records with `search --all` and compute in a script**: `stats` fetches every match itself, with only the fields it needs, uses tested math (the same as `chart`), and prints only the summary numbers, never the listings.
+
+```bash
+reso-plugin stats --eq City=Irvine --eq StandardStatus=Closed --ge CloseDate=2026-01-01 --value ClosePrice
+reso-plugin stats --eq City=Irvine --eq StandardStatus=Closed --ge CloseDate=2025-01-01 \
+  --value ClosePrice --by CloseDate:month --agg count,median,p25,p75
+reso-plugin stats --eq StandardStatus=Active --by City --limit 15                    # listings per city
+reso-plugin stats --eq City=Irvine --eq StandardStatus=Closed --ge CloseDate=2026-01-01 \
+  --value DaysOnMarket --by PropertySubType --agg count,median,avg
+```
+
+- **Filters:** the same as `search`; the resource defaults to `Property`. Don't pass `--select`, `--all` or `--top`. It reads every match up to `--max` (10,000 by default). If a note says it stopped at the limit, say the numbers cover only part of the matches, and offer to raise `--max` (run `count` first for a very broad question).
+- **`--value FIELD`:** the number to summarize (e.g. `ClosePrice`, `DaysOnMarket`, `LivingArea`). Without it, `stats` only counts listings.
+- **`--agg`:** a comma-separated list of `count`, `median`, `avg`, `min`, `max`, `sum` and percentiles such as `p10`, `p25`, `p75`, `p90`. With `--value`, the default is `count,median,avg,min,max`.
+- **`--by FIELD`** groups by a field's values (largest groups first, at most `--limit`, 25 by default). **`--by DATEFIELD:PERIOD`** groups a date field by `day`, `week`, `month`, `quarter` or `year`, in date order.
+- **`--series FIELD`** splits each `--by` group again, e.g. `--series PropertySubType` for condos vs houses.
+- **`--output FILE.csv`** (or `.json`) also saves the table, e.g. when the user wants it in a spreadsheet.
+- For a **single total** with no other numbers, `reso-plugin count` is cheaper: it downloads no records.
+
+The output lists the `columns` and one entry per row in `rows`, plus `records` (how many matched) and `counted` (how many had the value). Present the rows as a table, mention any `notes` (left-out records, the `--max` limit, groups not shown), and say "median" rather than "average" when that's what you used. When the user wants to see the trend rather than read numbers, offer a `chart` with the same options.
 
 ## Charts
 
@@ -193,6 +216,7 @@ When the user asks about real estate listings:
 4. **Always use --top**: Limit results to avoid overwhelming output. Start with 5-10 results.
 5. **Always use --select**: Request only the fields the answer needs, e.g. `--select CloseDate,ClosePrice` for a price trend, or `--select ListingId,ListPrice,BedroomsTotal,City` for a short list. This matters most with `--all` and with results you analyze in a script rather than show in full, where full records can be hundreds of fields each. Fetch full records only when the user wants a listing's details or you don't yet know which fields matter. If a server rejects `$select` (HTTP 400), retry without it and say so.
 6. **Iterate**: If the user needs more detail on a specific listing, use `reso-plugin get` with its key.
+7. **Numbers about many listings**: use `stats` (a table of counts, medians, percentiles, grouped as needed), `count` (one total) or `chart` (a picture), not `search --all` and a script. They read every match without bringing the listings into the conversation.
 
 ## Debug mode
 

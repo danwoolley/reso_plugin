@@ -18,6 +18,7 @@ Once an MLS is connected, just ask Claude in plain English. Here are some things
 
 **Market stats and charts**
 - "What's the average price of single family homes for sale in Costa Mesa?"
+- "What was the median sold price by month in Irvine this year, with the 25th and 75th percentiles?"
 - "Chart the monthly median sold price for single family homes in Costa Mesa over the last three years." Opens an interactive chart in your browser.
 - "Show me a histogram of list prices for active listings in Irvine."
 - "Which agent has sold the most homes in Huntington Beach in the last 90 days? Show me their most recent sale."
@@ -337,6 +338,27 @@ reso-plugin details OC26210043                       # MLS number or ListingKey;
 reso-plugin details OC26210043 --output ~/Desktop/85-sedgewick.html --no-open
 ```
 
+### Summary numbers
+
+Ask Claude for numbers about many listings in plain words:
+
+```text
+what's the median sold price by month in Irvine this year, with the 25th and 75th percentiles?
+```
+```text
+how many active listings are there in each city?
+```
+
+The plugin reads every matching listing itself, asking the MLS for only the fields it needs, and works out the counts, medians, averages, lowest and highest values, totals and percentiles. Only that small table comes back to Claude, never the listings. Group the numbers by any field (city, property type), by a date field's day, week, month, quarter or year, or both, and save the table as a spreadsheet if you like.
+
+From the shell:
+
+```bash
+reso-plugin stats --eq City=Irvine --eq StandardStatus=Closed --ge CloseDate=2026-01-01 \
+  --value ClosePrice --by CloseDate:month --agg count,median,p25,p75
+reso-plugin stats --eq StandardStatus=Active --by City --limit 15 --output by-city.csv
+```
+
 ### Charts
 
 Ask Claude for a chart in plain words:
@@ -554,6 +576,7 @@ The cache never holds credentials, and `reso-plugin resources` and `fields` can 
   - `reso-plugin refresh [--all]` -- re-download the active MLS's metadata (or clear every cached copy)
   - `reso-plugin photos LISTING_ID` -- open a photo slideshow for a listing (`--output FILE.html`, `--no-open`)
   - `reso-plugin details LISTING_ID` -- open a full listing details page: photos, key facts, map and every field (`--output FILE.html`, `--no-open`)
+  - `reso-plugin stats [RESOURCE] [filters] [--value FIELD] [--by FIELD[:PERIOD]]` -- summary numbers for every matching record (count, median, avg, min, max, sum, percentiles), grouped by a field or a date period (`--series`, `--agg`, `--limit`, `--max`, `--output FILE.csv`)
   - `reso-plugin chart [RESOURCE] [filters] --x FIELD [--y FIELD]` -- chart every matching record in a page for the browser, fetching only the chart's fields (`--type line|bar|scatter|pie|box|histogram`, `--agg`, `--by`, `--series`, `--bins`, `--limit`, `--title`, `--max`, `--output`, `--no-open`)
   - `reso-plugin comps LISTING_ID` -- comparable recent sales with a value range, map and table, linked to each listing's details page (`--months`, `--radius`, `--max`, `--output`, `--no-open`, `--no-details`)
   - `reso-plugin compare LISTING_ID --mls A --mls B` -- compare one listing between two MLS connections, field by field
