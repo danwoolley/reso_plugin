@@ -55,7 +55,10 @@ export BUNDLE_APP_CONFIG="$DATA/bundle-config"
 export BUNDLE_FROZEN=true
 # RESO_PLUGIN_SYSTEM_GEMS=1 uses the gems Bundler finds on its own instead (the test suite and
 # development checkouts use this)
-[ -z "$RESO_PLUGIN_SYSTEM_GEMS" ] && export BUNDLE_PATH="$DATA/bundle"
+if [ -z "$RESO_PLUGIN_SYSTEM_GEMS" ]; then
+  export BUNDLE_PATH="$DATA/bundle"
+  export BUNDLE_WITHOUT=test   # the test suite's gems aren't needed to run it
+fi
 
 ruby_ok() {
   command -v ruby >/dev/null 2>&1 && ruby -e 'exit(Gem::Version.new(RUBY_VERSION) >= Gem::Version.new("3.3") ? 0 : 1)' 2>/dev/null
