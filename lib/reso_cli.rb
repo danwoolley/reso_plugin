@@ -26,6 +26,7 @@ require_relative "reso_cli/mls_filters"
 require_relative "reso_cli/debug"
 require_relative "reso_cli/chart"
 require_relative "reso_cli/chart_page"
+require_relative "reso_cli/stats"
 
 module ResoCli
   # Retry requests the server rejects as busy/throttled, waiting between attempts
@@ -141,6 +142,7 @@ module ResoCli
       when "compare-report" then cmd_compare_report(args)
       when "comps"     then cmd_comps(args)
       when "chart"     then cmd_chart(args)
+      when "stats"     then cmd_stats(args)
       when "mls-report" then cmd_mls_report(args)
       when "copy-report" then cmd_copy_report(args)
       when "settings"  then cmd_settings(args)
@@ -1664,7 +1666,7 @@ module ResoCli
       end
 
       max = options.delete(:max) || DEFAULT_MAX_RECORDS
-      query = build_query(resource, options.merge(select: Chart.fields(spec), top: options[:top] || 200))
+      query = build_query(resource, options.merge(select: Chart.fields(spec)))
       fetched = fetch_results(query, all: true, max: max)
       data = begin
         Chart.build(fetched[:records], spec)
@@ -1693,6 +1695,79 @@ module ResoCli
       result[:notes] = notes if notes.any?
       result[:saved] = path
       result[:opened] = open_page && open_in_browser(path)
+      puts JSON.pretty_generate(result)
+    end
+
+    # reso-plugin stats [RESOURCE] [search filters] [--value FIELD] [--by FIELD[:PERIOD]] [--series FIELD]
+    #   [--agg count,median,avg,min,max,sum,p25,...] [--limit N] [--max N] [--output FILE.csv|.json]
+    # Fetches every matching record, but only the fields the table needs ($select), and prints a
+    # table of summary numbers. Never prints listing rows.
+    def cmd_stats(args)
+      take = lambda do |flag|
+        i = args.index(flag)
+        return nil unless i
+
+        _, value = args.slice!(i, 2)
+        abort "Missing value for #{flag}" unless value
+        value
+      end
+      stats_opts = %w[value by series agg limit].to_h { |k| [k.to_sym, take.("--#{k}")] }
+      output = take.("--output")
+      %w[--select --all --include-protected --expand].each do |flag|
+        abort "#{flag} doesn't apply to stats: it reads every match, with only the fields the table needs" if args.include?(flag)
+      end
+
+      spec = begin
+        Stats.spec(**stats_opts)
+      rescue ArgumentError => e
+        abort "#{e.message}. Usage: reso-plugin stats [RESOURCE] [filters] [--value FIELD] [--by FIELD[:#{Chart::PERIODS.join('|')}]] " \
+              "[--series FIELD] [--agg count,median,avg,min,max,sum,p25,p75,...]"
+      end
+
+      args.unshift("Property") if args.empty? || args.first.start_with?("--")
+      options = parse_query_options(args)
+      resource_name = options.delete(:resource)
+      resource = resolve_resource(resource_name)
+      %i[group series value].each do |key|
+        next unless spec[key]
+
+        property = resource.property(spec[key]) || resource.properties.find { |p| p.name.casecmp?(spec[key]) }
+        unless property
+          hint = DidYouMean::SpellChecker.new(dictionary: resource.properties.map(&:name)).correct(spec[key]).first(3)
+          abort "#{resource_name} has no field named #{spec[key]}." + (hint.any? ? " Did you mean #{hint.join(', ')}?" : "")
+        end
+        abort "#{property.name} is listing content kept out of stats (remarks, photos, tours)" if ResoCli.protected_field?(property.name)
+        spec[key] = property.name
+      end
+      # Each listing's own key field, so a count-only table still asks for a small record
+      fields = Stats.fields(spec)
+      fields = [resource.primary_key || "ListingKey"] if fields.empty?
+
+      max = options.delete(:max) || DEFAULT_MAX_RECORDS
+      fetched = fetch_results(build_query(resource, options.merge(select: fields)), all: true, max: max)
+      abort "No #{resource_name} records match those filters on #{active_mls_name}." if fetched[:records].empty?
+      table = Stats.build(fetched[:records], spec)
+
+      notes = table[:notes].dup
+      notes << "Stopped at #{max} records; more match, so these numbers cover only some of them. Raise --max to include them all." if fetched[:hit_max]
+      if table[:skipped].positive?
+        notes << "#{table[:skipped]} records had no #{Stats.fields(spec).join(' or ')} value and were left out."
+      end
+      result = { mls: active_mls_name, resource: resource_name, records: table[:records], counted: table[:used] }
+      result[:value] = spec[:value] if spec[:value]
+      result[:columns] = table[:columns]
+      result[:rows] = Stats.as_hashes(table)
+      result[:notes] = notes if notes.any?
+      if output
+        path = ResoCli.user_path(output)
+        FileUtils.mkdir_p(File.dirname(path))
+        if File.extname(path).casecmp?(".csv")
+          File.write(path, CSV.generate { |csv| ([table[:columns]] + table[:rows]).each { |row| csv << row } })
+        else
+          File.write(path, JSON.pretty_generate(result) + "\n")
+        end
+        result[:saved] = path
+      end
       puts JSON.pretty_generate(result)
     end
 
