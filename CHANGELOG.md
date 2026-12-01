@@ -14,7 +14,7 @@ Claude Code notices an update.
 * **If you installed an earlier version**, Claude Code sees this as a different plugin. Remove
   the old one (`claude plugin uninstall mls@reso-plugin`, then
   `claude plugin marketplace remove reso-plugin`) and install this one
-  (`/plugin install reso-plugin --marketplace danwoolley/reso_plugin`). Your MLS connections in
+  (`/plugin marketplace add danwoolley/reso_plugin`, then `/plugin install reso-plugin@danwoolley`). Your MLS connections in
   `~/.config/reso_plugin` stay as they are; the Ruby gems install again on the next session.
 
 ## 1.1.0
