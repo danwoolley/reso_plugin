@@ -2112,6 +2112,10 @@ module ResoCli
           comps LISTING_ID              Comparable recent sales with a value range, map and table,
                                         linked to a details page for each listing (--no-details: skip them)
                                         [--months 6] [--radius 1] [--max 10] [--output FILE.html] [--no-open] [--no-details]
+          stats [RESOURCE] SEARCH FILTERS [--value FIELD] [--by FIELD[:PERIOD]] [--series FIELD]
+                                        Summary numbers for every matching record: count, median, avg, min, max,
+                                        sum and percentiles (p25, p90, ...), grouped by a field or a date period
+                                        [--agg count,median,...] [--limit 25] [--max 10000] [--output FILE.csv|.json]
           chart [RESOURCE] SEARCH FILTERS --x FIELD [--y FIELD]
                                         Chart every matching record in a page for the browser (only the chart's
                                         fields are fetched, and no listing data is printed)

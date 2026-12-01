@@ -4,6 +4,14 @@ What's new in each version of the MLS plugin. `/mls:update` shows the sections n
 version you had. Each release bumps `version` in `.claude-plugin/plugin.json`, which is how
 Claude Code notices an update.
 
+## 2.2.0
+
+* New: summary numbers. Ask "what's the median sold price by month in Irvine this year?" and the
+  plugin works out counts, medians, averages, lowest and highest, totals and percentiles over every
+  matching listing, grouped by any field or by a date's month, quarter or year. Only the small
+  table comes back to Claude, never the listings. From the shell: `reso-plugin stats`.
+* Charts fetch in bigger pages, so large charts are faster.
+
 ## 2.1.0
 
 * New: charts. Ask for one ("chart the monthly median sold price in Costa Mesa over the last
