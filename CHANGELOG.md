@@ -4,6 +4,15 @@ What's new in each version of the MLS plugin. `/mls:update` shows the sections n
 version you had. Each release bumps `version` in `.claude-plugin/plugin.json`, which is how
 Claude Code notices an update.
 
+## 2.1.0
+
+* New: charts. Ask for one ("chart the monthly median sold price in Costa Mesa over the last
+  three years") and it opens in your browser: line, bar, scatter, pie, box or histogram, with
+  counts, totals, averages or medians, grouped by month, quarter or year, and an optional series
+  such as property type. The plugin fetches only the fields the chart needs, and the listing data
+  never passes through Claude. Charts are drawn with Apache ECharts, built into each page, so they
+  work offline. From the shell: `reso-plugin chart`.
+
 ## 2.0.0
 
 * Renamed so its names can't collide with other MLS plugins: the plugin is now `reso-plugin`,

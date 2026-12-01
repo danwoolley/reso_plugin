@@ -78,6 +78,8 @@ class GuardTest < Minitest::Test
     assert_denied "Read", { "file_path" => page }, /browser/
     assert_denied "Grep", { "pattern" => "Remarks", "path" => File.join(@cache, "photos") }, /browser/
     assert_denied "Read", { "file_path" => File.join(@cache, "mls-reports", "r.html") }, /browser/
+    assert_denied "Read", { "file_path" => File.join(@cache, "charts", "chart-A-x.html") }, /browser/
+    assert_denied "Bash", { "command" => "grep -o labels #{File.join(@cache, 'charts', 'chart-A-x.html')}" }, /browser/
   end
 
   def test_allows_the_metadata_cache_and_ordinary_files
