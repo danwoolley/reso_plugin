@@ -84,9 +84,6 @@ module ResoCli
         url
       end
 
-      START_MARK = "<!-- reso_cli debug -->".freeze
-      END_MARK = "<!-- /reso_cli debug -->".freeze
-
       # The debug report printed at the end of a command, as Markdown for Claude to paste into
       # its reply as is: a summary line, a table of requests, and each request's URL with its
       # percent-encoding undone so it can be read. names: { "host" => "MLS name" }
@@ -116,9 +113,9 @@ module ResoCli
           line
         end
 
-        [START_MARK, "", "---", "", summary, "",
+        ["---", "", summary, "",
          "| #{head.join(' | ')} |", "|#{head.map { '---' }.join('|')}|", *rows, "",
-         *urls, "", "---", "", END_MARK].join("\n")
+         *urls, "", "---"].join("\n")
       end
 
       # The URL with its percent-encoding undone ($filter, quotes, spaces), for reading

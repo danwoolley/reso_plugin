@@ -73,8 +73,7 @@ class DebugTest < Minitest::Test
     result = cli("search", "Property", "--eq", "City=Irvine", "--top", "2")
     assert result.success?, result.stderr
     box = result.stderr
-    assert_includes box, "<!-- reso_cli debug -->"
-    assert_includes box, "<!-- /reso_cli debug -->"
+    refute_includes box, "<!--", "no HTML comment markers"
     assert_match(/^\*\*🔧 Debug · A\*\* · 2 requests · [\d,]+ ms on the network · [\d,]+ ms total · output [\d.]+ (B|KB) ≈ /, box)
     assert_includes box, "| # | Request | Status | Time | Records | Size |"
     assert_match(/^\| 1 \| Metadata \| ✅ 200 \| [\d,]+ ms \|  \| [\d.]+ (B|KB) \|$/, box)

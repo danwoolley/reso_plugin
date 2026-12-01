@@ -220,11 +220,9 @@ When the user asks about real estate listings:
 
 ## Debug mode
 
-The user can turn on debug mode with `/reso-plugin:debug on` or by asking ("turn debug on"). While it's on, every `reso-plugin` command that contacts an MLS server ends its stderr with a Markdown report between `<!-- reso_cli debug -->` and `<!-- /reso_cli debug -->`, like this:
+The user can turn on debug mode with `/reso-plugin:debug on` or by asking ("turn debug on"). While it's on, every `reso-plugin` command that contacts an MLS server ends its stderr with a Markdown report that starts and ends with a `---` line, like this:
 
 ```markdown
-<!-- reso_cli debug -->
-
 ---
 
 **🔧 Debug · CRMLS** · 1 request · 412 ms on the network · 530 ms total · output 5.2 KB ≈ 1,520 tokens (estimate)
@@ -236,11 +234,9 @@ The user can turn on debug mode with `/reso-plugin:debug on` or by asking ("turn
 1. GET `https://api.cotality.com/trestle/odata/Property?$filter=City eq 'Irvine'&$top=10`
 
 ---
-
-<!-- /reso_cli debug -->
 ```
 
-- **Show every report.** After your answer, paste each command's report into your reply exactly as printed, including both marker lines, as plain Markdown so it renders. Never put it inside a code block. One report per command, in the order they ran. Don't summarize, reformat, shorten or merge them, and don't leave any out, including reports from commands whose output you only used to work out the answer.
+- **Show every report.** After your answer, paste each command's report into your reply exactly as printed, from the first `---` to the last, as plain Markdown so it renders. Never put it inside a code block. One report per command, in the order they ran. Don't summarize, reformat, shorten or merge them, and don't leave any out, including reports from commands whose output you only used to work out the answer.
 - **Keep stderr visible.** Never send stderr to `/dev/null` while debug mode may be on, or the report is lost.
 - **It holds no listing content.** The report has URLs, timings, counts and sizes only, so showing it never reveals protected fields. Credentials in URLs are already replaced with REDACTED.
 - **The token figure is an estimate** of the size of what the command printed (about 3.5 characters per token). It isn't the full cost of the turn, which you can't measure.
