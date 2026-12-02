@@ -448,6 +448,10 @@ module ResoCli
           var option = prepare(cfg.option, T, null, null);
           if (cfg.option._height) el.style.height = cfg.option._height + "px";
           var legend = option.legend && option.legend.show !== false;
+          // A value axis's name sits above it; start it at the axis so a long name isn't cut off on the left
+          [].concat(option.yAxis || []).forEach(function (a) {
+            if (a.type === "value" && a.name) a.nameTextStyle = Object.assign({ align: "left" }, a.nameTextStyle || {});
+          });
           if (option.xAxis || option.yAxis) {
             option.grid = Object.assign({ left: 16, right: 32, top: legend ? 56 : 40, bottom: option.dataZoom ? 64 : 44, containLabel: true }, option.grid || {});
           }
