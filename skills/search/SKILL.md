@@ -183,6 +183,28 @@ reso-plugin chart --eq City=Irvine --eq StandardStatus=Closed --type box --x Pro
 
 The command prints only a summary: the chart type, fields, how many records matched and were charted, how many points were drawn, any `notes` (e.g. records without a value, groups left out, or the `--max` limit), and the page's path. Tell the user what the chart shows and mention the notes. You can't see the numbers, so don't describe trends or values; if they want numbers in the conversation, run `count` or a small `search` with `--select`. Like the other pages, don't open it (`opened: false` means give them the path), and don't publish it.
 
+### Charting a table of numbers you worked out (`--data`)
+
+When the numbers to chart are already worked out — agent transaction cohorts, new listings per weekday, daily new-listing counts, per-agent sale-to-list ratios, a `stats` table — save them to a `.csv` or `.json` file and chart that file with `chart --data`. **Never hand-build an HTML, SVG or artifact chart**, and don't use another charting library: `--data` draws with the same bundled Apache ECharts (offline, light/dark, tooltips, a data table, `$` on money columns), asks no MLS server, and prints only a summary, so the table's values never need to pass through the conversation.
+
+```bash
+reso-plugin stats --eq StandardStatus=Closed --ge CloseDate=2025-01-01 --by CloseDate:month --value ClosePrice --output monthly.csv
+reso-plugin chart --data monthly.csv --x "CloseDate (month)" --y median --title "Median sold price by month"
+reso-plugin chart --data cohorts.csv --type bar --x Cohort --y 2023,2024,2025 --title "Agents by closed sales per year"
+reso-plugin chart --data daily-new.csv --type calendar --x Date --y NewListings --title "New listings per day"
+reso-plugin chart --data agent-ratios.csv --type "dot plot" --x Agent --y SaleToOriginalList --title "Sold price ÷ original list price, by agent"
+```
+
+- **Build the file without printing the values:** `stats --output FILE.csv` (every row is saved), or a script over a file saved with `search --output` that writes a small CSV (one row per category/date, columns of numbers; or long format with a category column for `--series`). Keep remarks, photo and tour fields out: a table with a protected column (e.g. `PublicRemarks`, `Media`) is refused.
+- **Columns:** `--x COL` (categories, dates, or the first number), `--y COL[,COL…]` (several columns become several series on one axis), `--series COL` (long format: one series per value of COL), `--value COL` (the colour of a heatmap or calendar, the size in a treemap, the weight of a sankey/graph link), `--source`/`--target` (flows). Column names are matched case-insensitively; leave them out and they're inferred.
+- **Pick the type yourself by default:** leave `--type` off and the command chooses from the table's shape, and says so in `type_chosen` and `why` (e.g. daily dates over many months → `calendar`; dates → `line`; a few categories and one number → `bar`; several rows per category → `strip` dot plot; two number columns → `scatter`; source/target columns → `sankey`, or `graph` if the flows loop; two category columns and a number → `heatmap`). Name a type when you know better.
+- **When the user names a chart type from the ECharts gallery**, map it to `--type` and try it. Accepted names (case-insensitive, spaces or dashes optional): `line`, `bar` (grouped), `stacked bar`, `horizontal bar`, `area`, `stacked area`, `pie`, `donut`, `rose`, `scatter`, `strip`/`dot plot`, `boxplot`, `histogram` (`--bins N`), `heatmap`, `calendar` (calendar heatmap), `funnel`, `treemap`, `sunburst`, `graph`/`network`, `sankey`, `radar`, `gauge`, `parallel`, `themeRiver`/`streamgraph`, `candlestick`, `waterfall`, plus common synonyms. An unknown name fails with a "did you mean" and the list. **If a type truly can't fit the data** (e.g. `map` needs map shapes that aren't bundled, a sankey can't loop back, a calendar needs daily dates), the error says why; tell the user that and suggest the nearest type it names.
+- **If the user asks what styles of chart can be made,** give them the ECharts examples gallery, https://echarts.apache.org/examples/en/index.html, and tell them to just include the chart's name in their request (e.g. "as a sunburst", "make it a calendar heatmap").
+- **Text:** `--title` (short and specific; without it one is made from the column names), `--subtitle` (defaults to the file name), `--note TEXT` (a footnote under the chart, e.g. how the numbers were counted), `--tiles FILE.json` (optional headline numbers above the chart: `{"Label": value, …}` or `[{"label", "value", "note"}]`).
+- **Not with `--data`:** search filters, `--max`, `--agg`, `--by`, `--limit` and a resource name are refused, since nothing is fetched; filter and group when you build the table.
+
+The summary has the chart type (and `type_chosen`/`why` when it was picked), the file, the row count, the `columns` used, any `notes` (e.g. series or slices left out, columns on very different scales), and the page's path. As with listing charts, don't open the page; describe what it shows from what you already know about the table.
+
 ## Comparable sales (comps)
 
 When the user asks for comps ("show me comps for this listing", "what are similar homes selling for?", "what's 85 Sedgewick worth?"):
@@ -216,7 +238,7 @@ When the user asks about real estate listings:
 4. **Always use --top**: Limit results to avoid overwhelming output. Start with 5-10 results.
 5. **Always use --select**: Request only the fields the answer needs, e.g. `--select CloseDate,ClosePrice` for a price trend, or `--select ListingId,ListPrice,BedroomsTotal,City` for a short list. This matters most with `--all` and with results you analyze in a script rather than show in full, where full records can be hundreds of fields each. Fetch full records only when the user wants a listing's details or you don't yet know which fields matter. If a server rejects `$select` (HTTP 400), retry without it and say so.
 6. **Iterate**: If the user needs more detail on a specific listing, use `reso-plugin get` with its key.
-7. **Numbers about many listings**: use `stats` (a table of counts, medians, percentiles, grouped as needed), `count` (one total) or `chart` (a picture), not `search --all` and a script. They read every match without bringing the listings into the conversation.
+7. **Numbers about many listings**: use `stats` (a table of counts, medians, percentiles, grouped as needed), `count` (one total) or `chart` (a picture), not `search --all` and a script. To picture a table you've already worked out, save it and use `chart --data`. They read every match without bringing the listings into the conversation.
 
 ## Debug mode
 
