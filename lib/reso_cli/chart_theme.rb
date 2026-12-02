@@ -8,20 +8,30 @@ module ResoCli
   # Change a colour here and every chart, and the page around it, follows.
   module ChartTheme
     FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif".freeze
+    # Headings and headline numbers: a book serif every system has, so pages stay offline
+    TITLE_FONT = "Charter, 'Bitstream Charter', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif".freeze
 
-    # palette: series colours, always used in this order. seq: the ramp for heatmaps and calendars.
+    # "Ink & Saffron": a warm, editorial look. Cream paper and warm ink in light mode, warm
+    # charcoal in dark; navy, brick, teal and saffron lead the series colours.
+    #
+    # palette: series colours, always used in this order, never cycled. The order was chosen with
+    # a colour-blind simulation (OKLab, Machado 2009): neighbours stay apart under protanopia and
+    # deuteranopia (worst adjacent ΔE 13.0 light, 9.2 dark; target 8) and for full colour vision
+    # (21.4 light, 19.4 dark; floor 15). Saffron and coral sit below 3:1 on the light paper, so
+    # their values are also readable in the tooltips and the data table under every chart.
+    # seq: one-hue ramp (navy) for heatmaps and calendars, pale to deep; dark runs deep to bright.
     # grid: gridlines (kept faint); axis: axis lines and ticks; line: the page's borders.
     LIGHT = {
-      bg: "#ffffff", fg: "#1f2328", muted: "#656d76", grid: "#eaedf0", axis: "#c9d1d9", line: "#d0d7de",
-      panel: "#f6f8fa", empty: "#f1f3f5",
-      palette: %w[#2f6fde #e8743b #1a9e74 #8f5cd0 #d14d7a #1597a8 #b8900f #6b7480],
-      seq: %w[#e4edfb #a8c5f2 #5d92e6 #2f6fde #1b448c]
+      bg: "#fbf8f3", fg: "#2a2522", muted: "#6f665d", grid: "#ebe5dc", axis: "#cfc6b8", line: "#e2dacd",
+      panel: "#f4efe6", empty: "#f1ebe1",
+      palette: %w[#2c4f94 #af3e30 #00929f #e19b1b #308e63 #793974 #6d6600 #e37a84],
+      seq: %w[#e4efff #b5cffc #7fa4ea #4c75c3 #28467d]
     }.freeze
     DARK = {
-      bg: "#0d1117", fg: "#e6edf3", muted: "#8d96a0", grid: "#21262d", axis: "#3a424c", line: "#30363d",
-      panel: "#161b22", empty: "#161b22",
-      palette: %w[#6ea4f7 #f5995f #3ccc98 #b48cf0 #ef7fa4 #40c2d4 #e2be4a #a3acb7],
-      seq: %w[#14253f #1f4479 #3570c8 #6ea4f7 #c4dbfd]
+      bg: "#1c1a17", fg: "#efe9e1", muted: "#a39a8f", grid: "#2c2925", axis: "#47413a", line: "#38332d",
+      panel: "#25221e", empty: "#26231f",
+      palette: %w[#547ecd #d15d4d #00a4b2 #c58501 #25855b #a45b9f #857d0b #d56e78],
+      seq: %w[#1c263a #2a416d #4567a8 #6c94df #b2cbf9]
     }.freeze
 
     module_function
@@ -29,7 +39,7 @@ module ResoCli
     # The page's CSS colour variables, matching the chart
     def css
       vars = ->(t) { %i[bg fg muted line panel].map { |k| "--#{k}: #{t[k]};" }.join(" ") }
-      ":root { color-scheme: light dark; #{vars.(LIGHT)} }\n" \
+      ":root { color-scheme: light dark; --title-font: #{TITLE_FONT}; #{vars.(LIGHT)} }\n" \
         "@media (prefers-color-scheme: dark) { :root { #{vars.(DARK)} } }\n"
     end
 

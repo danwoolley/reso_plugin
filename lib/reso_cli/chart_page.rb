@@ -23,7 +23,7 @@ module ResoCli
       * { box-sizing: border-box; }
       body { margin: 0; font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--fg); }
       main { max-width: 1200px; margin: 0 auto; padding: 28px 24px 40px; }
-      h1 { font-size: 24px; margin: 0 0 4px; }
+      h1 { font: 600 28px/1.2 var(--title-font); letter-spacing: -0.01em; margin: 0 0 4px; }
       .sub { color: var(--muted); margin: 0 0 18px; }
       #chart { width: 100%; height: min(70vh, 620px); min-height: 360px; border: 1px solid var(--line); border-radius: 12px; }
       .notes { margin: 12px 0 0; padding-left: 18px; color: var(--muted); }
@@ -39,7 +39,7 @@ module ResoCli
       .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 0 0 16px; }
       .tile { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
       .tile .label { color: var(--muted); font-size: 13px; }
-      .tile .value { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+      .tile .value { font: 600 26px/1.25 var(--title-font); font-variant-numeric: lining-nums tabular-nums; }
       .tile .note { color: var(--muted); font-size: 12px; }
       .footnote { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
     CSS

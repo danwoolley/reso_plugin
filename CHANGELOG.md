@@ -16,8 +16,11 @@ Claude Code notices an update.
   parallel coordinates, theme rivers, candlesticks and waterfalls. Claude picks one that fits and
   says why; to choose, browse the [ECharts examples gallery](https://echarts.apache.org/examples/en/index.html)
   and name the one you want.
-* These charts can carry a footnote and a row of headline numbers, and their dark mode has its own
-  colours rather than an inverted light mode.
+* These charts can carry a footnote and a row of headline numbers.
+* A new look for every chart: "Ink & Saffron", warm and editorial, with cream paper, serif
+  headings, and navy, brick, teal and saffron leading the colours. The colours are checked to stay
+  distinct for colour-blind readers, and dark mode has its own warm charcoal palette rather than
+  an inverted light one.
 
 ## 2.2.0
 
