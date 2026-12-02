@@ -4,6 +4,25 @@ What's new in each version of the MLS plugin. `/mls:update` shows the sections n
 version you had. Each release bumps `version` in `.claude-plugin/plugin.json`, which is how
 Claude Code notices an update.
 
+## 2.3.0
+
+* New: charts of numbers Claude has already worked out. Agent cohorts, new listings per weekday or
+  per day, each agent's sold-to-list ratio: Claude saves the small table to a file and draws it
+  with the built-in Apache ECharts, instead of building a chart page by hand. Nothing is fetched
+  from the MLS and the numbers don't pass back through Claude. From the shell:
+  `reso-plugin chart --data FILE.csv`.
+* Many more chart types: grouped, stacked and horizontal bars, area, donut, dot plots, heatmaps,
+  calendar heatmaps, funnels, treemaps, sunbursts, network graphs, sankeys, radar, gauges,
+  parallel coordinates, theme rivers, candlesticks and waterfalls. Claude picks one that fits and
+  says why; to choose, browse the [ECharts examples gallery](https://echarts.apache.org/examples/en/index.html)
+  and name the one you want.
+* These charts can carry a footnote and a row of headline numbers.
+* A new look for every chart: "Ink & Saffron", warm and editorial, with cream paper, Figtree
+  headings (built into each page, so they look the same on Mac, Windows and Linux, offline too),
+  and navy, brick, teal and saffron leading the colours. The colours are checked to stay
+  distinct for colour-blind readers, and dark mode has its own warm charcoal palette rather than
+  an inverted light one.
+
 ## 2.2.0
 
 * New: summary numbers. Ask "what's the median sold price by month in Irvine this year?" and the

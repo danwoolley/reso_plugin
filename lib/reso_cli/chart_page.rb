@@ -18,6 +18,32 @@ module ResoCli
     AGG_WORDS = { "count" => "Number of listings", "sum" => "Total", "avg" => "Average", "median" => "Median",
                   "min" => "Lowest", "max" => "Highest" }.freeze
 
+    # The page's look, shared by listing charts and --data charts
+    STYLE = (ChartTheme.css + <<~CSS).freeze
+      * { box-sizing: border-box; }
+      body { margin: 0; font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--fg); }
+      main { max-width: 1200px; margin: 0 auto; padding: 28px 24px 40px; }
+      h1 { font: 600 28px/1.2 var(--title-font); letter-spacing: -0.01em; margin: 0 0 4px; }
+      .sub { color: var(--muted); margin: 0 0 18px; }
+      #chart { width: 100%; height: min(70vh, 620px); min-height: 360px; border: 1px solid var(--line); border-radius: 12px; }
+      .notes { margin: 12px 0 0; padding-left: 18px; color: var(--muted); }
+      details { margin-top: 22px; }
+      summary { cursor: pointer; font-weight: 600; }
+      .table-wrap { overflow-x: auto; margin-top: 10px; }
+      table { border-collapse: collapse; font-size: 13px; }
+      th, td { border-bottom: 1px solid var(--line); padding: 6px 12px; text-align: right; white-space: nowrap; }
+      th:first-child, td:first-child { text-align: left; }
+      th { background: var(--panel); position: sticky; top: 0; }
+      footer { margin-top: 28px; color: var(--muted); font-size: 12px; }
+      .noscript { padding: 20px; }
+      .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 0 0 16px; }
+      .tile { border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; }
+      .tile .label { color: var(--muted); font-size: 13px; }
+      .tile .value { font: 600 26px/1.25 var(--title-font); font-variant-numeric: lining-nums tabular-nums; }
+      .tile .note { color: var(--muted); font-size: 12px; }
+      .footnote { margin: 10px 0 0; color: var(--muted); font-size: 13px; }
+    CSS
+
     module_function
 
     # A readable title from the chart options, e.g. "Median ClosePrice by month of CloseDate"
@@ -72,26 +98,7 @@ module ResoCli
         <meta charset="utf-8">
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <title>#{h.(title)}</title>
-        <style>
-          :root { color-scheme: light dark; --bg: #fff; --fg: #1f2328; --muted: #656d76; --line: #d0d7de; --panel: #f6f8fa; }
-          @media (prefers-color-scheme: dark) { :root { --bg: #0d1117; --fg: #e6edf3; --muted: #8d96a0; --line: #30363d; --panel: #161b22; } }
-          * { box-sizing: border-box; }
-          body { margin: 0; font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--fg); }
-          main { max-width: 1200px; margin: 0 auto; padding: 28px 24px 40px; }
-          h1 { font-size: 24px; margin: 0 0 4px; }
-          .sub { color: var(--muted); margin: 0 0 18px; }
-          #chart { width: 100%; height: min(70vh, 620px); min-height: 360px; border: 1px solid var(--line); border-radius: 12px; }
-          .notes { margin: 12px 0 0; padding-left: 18px; color: var(--muted); }
-          details { margin-top: 22px; }
-          summary { cursor: pointer; font-weight: 600; }
-          .table-wrap { overflow-x: auto; margin-top: 10px; }
-          table { border-collapse: collapse; font-size: 13px; }
-          th, td { border-bottom: 1px solid var(--line); padding: 6px 12px; text-align: right; white-space: nowrap; }
-          th:first-child, td:first-child { text-align: left; }
-          th { background: var(--panel); position: sticky; top: 0; }
-          footer { margin-top: 28px; color: var(--muted); font-size: 12px; }
-          .noscript { padding: 20px; }
-        </style>
+        <style>#{STYLE}</style>
         </head>
         <body>
         <main>
@@ -109,6 +116,7 @@ module ResoCli
           </footer>
         </main>
         <script>#{echarts_js}</script>
+        <script>#{ChartTheme.js}</script>
         <script>
         #{CHART_SCRIPT.sub('__CONFIG__', json)}
         </script>
@@ -138,9 +146,13 @@ module ResoCli
       (function () {
         var cfg = __CONFIG__;
         var d = cfg.data;
-        var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+        var dark = !!(mq && mq.matches);
+        var theme = resoTheme(dark), T = theme[1];
         var el = document.getElementById("chart");
-        var chart = echarts.init(el, dark ? "dark" : null, { renderer: "canvas" });
+        var chart = echarts.init(el, theme[0], { renderer: "canvas" });
+        // Redraw in the other theme when the system switches between light and dark
+        if (mq) (mq.addEventListener ? mq.addEventListener.bind(mq, "change") : mq.addListener.bind(mq))(function () { location.reload(); });
 
         var num = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
         var money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
@@ -151,9 +163,8 @@ module ResoCli
 
         var base = {
           backgroundColor: "transparent",
-          textStyle: { fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" },
           grid: { left: 24, right: 32, top: 48, bottom: 56, containLabel: true },
-          toolbox: { right: 16, feature: { saveAsImage: { title: "Save as image", name: cfg.title } } },
+          toolbox: { right: 16, feature: { saveAsImage: { title: "Save as image", name: cfg.title, backgroundColor: T.bg } }, iconStyle: { borderColor: T.muted } },
           animationDuration: 600
         };
         var option, rows = [], head = [];
@@ -182,8 +193,8 @@ module ResoCli
           option = Object.assign(base, {
             tooltip: { trigger: "item", formatter: function (p) { return p.name + ": " + fmt(p.value, cfg.money.y) + " (" + p.percent + "%)"; } },
             legend: { type: "scroll", orient: "vertical", left: 16, top: 48, bottom: 16 },
-            series: [{ type: "pie", radius: ["38%", "70%"], center: ["60%", "55%"], itemStyle: { borderRadius: 6, borderColor: dark ? "#0d1117" : "#fff", borderWidth: 2 },
-                       label: { formatter: "{b}: {d}%" },
+            series: [{ type: "pie", radius: ["38%", "70%"], center: ["60%", "55%"], itemStyle: { borderRadius: 6, borderColor: T.bg, borderWidth: 2 },
+                       label: { formatter: "{b}: {d}%", color: T.fg, textBorderWidth: 0 }, labelLine: { lineStyle: { color: T.axis } },
                        data: d.slices.map(function (s) { return { name: String(s[0]), value: s[1] }; }) }]
           });
           head = [cfg.x, cfg.yLabel];
@@ -235,7 +246,7 @@ module ResoCli
             } },
             xAxis: { type: "category", data: d.labels, name: cfg.x, nameLocation: "middle", nameGap: 34, axisLabel: { hideOverlap: true } },
             yAxis: { type: "value", name: cfg.y, scale: true, axisLabel: { formatter: axisFmt(cfg.money.y) } },
-            series: [{ type: "boxplot", data: d.boxes, boxWidth: [12, 56], itemStyle: { color: "rgba(84, 112, 198, 0.22)", borderColor: "#5470c6", borderWidth: 1.5 } }]
+            series: [{ type: "boxplot", data: d.boxes, boxWidth: [12, 56], itemStyle: { color: T.palette[0] + "38", borderColor: T.palette[0], borderWidth: 1.5 } }]
           });
           head = [cfg.x, "Listings"].concat(names);
           rows = d.labels.map(function (l, i) {
@@ -256,6 +267,224 @@ module ResoCli
         rows.forEach(function (r) {
           var row = document.createElement("tr");
           r.forEach(function (c) { var td = document.createElement("td"); td.textContent = c == null ? "—" : c; row.appendChild(td); });
+          table.appendChild(row);
+        });
+      })();
+    JS
+
+    # -- Pages for `chart --data`: a table the caller worked out, drawn with any DataChart type --
+
+    def data_html(built, spec, title:, subtitle:, source:, rows:, note: nil, tiles: nil, generated_at: Time.now)
+      h = ->(s) { CGI.escapeHTML(s.to_s) }
+      config = { title: title, type: spec[:type], option: built[:option], meta: built[:meta], table: built[:table] }
+      json = JSON.generate(config).gsub("</", "<\\/")
+      tile_html = Array(tiles).map do |t|
+        v = t[:value]
+        shown = if v.is_a?(Numeric)
+                  t[:money] ? DetailPage.money(v.round) : (v == v.round ? DetailPage.commas(v.round) : v.round(2).to_s)
+                else
+                  v.to_s
+                end
+        %(<div class="tile"><div class="label">#{h.(t[:label])}</div><div class="value">#{h.(shown)}</div>) +
+          (t[:note] ? %(<div class="note">#{h.(t[:note])}</div>) : "") + "</div>"
+      end.join
+
+      <<~HTML
+        <!DOCTYPE html>
+        <html lang="en">
+        <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>#{h.(title)}</title>
+        <style>#{STYLE}</style>
+        </head>
+        <body>
+        <main>
+          <h1>#{h.(title)}</h1>
+          <p class="sub">#{h.(subtitle)}</p>
+          #{tile_html.empty? ? '' : %(<div class="tiles">#{tile_html}</div>)}
+          <div id="chart" role="img" aria-label="#{h.(title)}"><noscript><p class="noscript">This chart needs JavaScript.</p></noscript></div>
+          #{note.to_s.empty? ? '' : %(<p class="footnote">#{h.(note)}</p>)}
+          #{built[:notes].any? ? %(<ul class="notes">#{built[:notes].map { |n| "<li>#{h.(n)}</li>" }.join}</ul>) : ''}
+          <details>
+            <summary>Data</summary>
+            <div class="table-wrap"><table id="data"></table></div>
+          </details>
+          <footer>
+            Data: #{h.(source)} (#{DetailPage.commas(rows)} rows) · Made #{h.(generated_at.utc.strftime('%b %-d, %Y, %-I:%M %p UTC'))} ·
+            Generated by the MLS plugin for Claude Code, drawn with Apache ECharts #{ECHARTS_VERSION}.
+          </footer>
+        </main>
+        <script>#{echarts_js}</script>
+        <script>#{ChartTheme.js}</script>
+        <script>
+        #{DATA_SCRIPT.sub('__CONFIG__', json)}
+        </script>
+        </body>
+        </html>
+      HTML
+    end
+
+    # Draws a DataChart option: fills in theme colours ("@token" strings), number formatters
+    # ("_fmt" hints), tooltips and the data table, and redraws when the system theme changes.
+    DATA_SCRIPT = <<~'JS'.freeze
+      (function () {
+        var cfg = __CONFIG__;
+        var meta = cfg.meta || [];
+
+        var num = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
+        var num3 = new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 });
+        var money0 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+        var money2 = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        var compact = new Intl.NumberFormat("en-US", { notation: "compact", maximumFractionDigits: 1 });
+        var DAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+        function F(v, k) {
+          if (k === "text") return v == null ? "—" : String(v);
+          if (k === "weekday") { var d = new Date(v + "T00:00:00"); return DAYS[d.getDay()] + " " + v; }
+          if (k === "date") return typeof v === "number" ? new Date(v).toISOString().slice(0, 10) : String(v);
+          if (v == null || v === "-" || v === "" || isNaN(v)) return v == null || v === "-" || v === "" ? "—" : String(v);
+          v = Number(v);
+          if (k === "money") return (Math.abs(v) >= 100 ? money0 : money2).format(v);
+          if (k === "percent") return num.format(v) + "%";
+          return (v !== 0 && Math.abs(v) < 1 ? num3 : num).format(v);
+        }
+        // Short axis labels: 1.2M, $450K, 0.97
+        function C(k) {
+          return function (v) {
+            var s = Math.abs(v) >= 1000 ? compact.format(v) : (v !== 0 && Math.abs(v) < 1 ? num3 : num).format(v);
+            return k === "money" ? (v < 0 ? "-$" + s.slice(1) : "$" + s) : k === "percent" ? s + "%" : s;
+          };
+        }
+        function pick(p, idx) {
+          var v = p && p.value !== undefined ? p.value : p;
+          if (Array.isArray(v)) return v[idx == null ? v.length - 1 : idx];
+          return v;
+        }
+
+        // Theme colours and formatter hints, filled in on a copy of the option
+        function prepare(node, T, key, parent) {
+          if (typeof node === "string" && node.charAt(0) === "@") {
+            var t = node.slice(1);
+            if (t.indexOf("total:") === 0) { var b = t.split(":"); return F(Number(b[1]), b[2]); }
+            if (/^c\dsoft$/.test(t)) return T.palette[+t[1]] + "38";
+            if (/^c\d$/.test(t)) return T.palette[+t[1]];
+            return T[t] !== undefined ? T[t] : node;
+          }
+          if (Array.isArray(node)) return node.map(function (n) { return prepare(n, T, null, node); });
+          if (!node || typeof node !== "object") return node;
+          var out = {};
+          Object.keys(node).forEach(function (k) {
+            if (node[k] === null) return; // left out, not an option to merge
+            if (k.charAt(0) !== "_") out[k] = prepare(node[k], T, k, node);
+          });
+          var f = node._fmt;
+          if (key === "label" || key === "endLabel") {
+            if (node._name) out.formatter = function (p) { return p.seriesName; };
+            else if (f) out.formatter = function (p) { return F(pick(p, node._index), f); };
+          } else if (key === "detail" || key === "axisLabel") {
+            if (f) out.formatter = function (v) { return C(f)(v); };
+            if (node._cats) out.formatter = function (v) { return node._cats[v] == null ? "" : node._cats[v]; };
+          } else if (key === "visualMap" && f) {
+            out.formatter = function (v) { return C(f)(v); };
+          } else if (f && (node.type === "value" || node.dim !== undefined)) {
+            out.axisLabel = Object.assign({}, out.axisLabel, { formatter: C(f) });
+          }
+          if (node._bins) {
+            var fb = C(node._fmt);
+            out.data = node._bins.map(function (b) { return fb(b[0]) + "–" + fb(b[1]); });
+          }
+          return out;
+        }
+
+        function axisTip(ps) {
+          var head = ps[0].axisValueLabel != null ? ps[0].axisValueLabel : ps[0].name;
+          var lines = ps.filter(function (p) { return p.seriesName !== "_base" && p.value !== "-" && p.value != null; }).map(function (p) {
+            var m = meta[p.seriesIndex] || {};
+            if (m.ohlc) {
+              var v = p.value.slice(-4);
+              return m.ohlc.map(function (n, i) { return n + ": <b>" + F(v[i], m.fmt) + "</b>"; }).join("<br>");
+            }
+            if (m.river) return p.marker + p.value[2] + "  <b>" + F(p.value[1], m.fmt) + "</b>";
+            return p.marker + p.seriesName + "  <b>" + F(pick(p), m.fmt) + "</b>";
+          });
+          if (ps[0] && meta[ps[0].seriesIndex] && meta[ps[0].seriesIndex].river) head = F(ps[0].value[0], "date");
+          return "<b>" + head + "</b><br>" + lines.join("<br>");
+        }
+
+        function itemTip(p) {
+          var m = meta[p.seriesIndex] || {};
+          var opt = cfg.option;
+          if (m.tip) {
+            var named = (opt.series || []).length > 1 && p.seriesName && p.seriesName !== "Median" && !/^series/.test(p.seriesName);
+            return (named ? p.marker + "<b>" + p.seriesName + "</b><br>" : "") + m.tip.map(function (t) {
+              var v = p.value[t[1]], k = t[2];
+              if (k === "cat:x") v = [].concat(opt.xAxis)[0].data[v], k = "text";
+              if (k === "cat:y") v = [].concat(opt.yAxis)[0].data[v], k = "text";
+              return t[0] + ": <b>" + F(v, k) + "</b>";
+            }).join("<br>");
+          }
+          if (m.flow) {
+            return p.dataType === "edge" ? p.data.source + " → " + p.data.target + ": <b>" + F(p.data.value, m.fmt) + "</b>"
+                                         : "<b>" + p.name + "</b>: " + F(p.value, m.fmt);
+          }
+          if (m.box) {
+            var b = p.data.slice(-5), n = ["Lowest", "Lower quartile", "Median", "Upper quartile", "Highest"];
+            return "<b>" + p.name + "</b>" + (m.sizes ? " (" + num.format(m.sizes[p.dataIndex]) + " rows)" : "") + "<br>" +
+              n.map(function (x, i) { return x + ": " + F(b[i], m.fmt); }).join("<br>");
+          }
+          if (m.radar) return "<b>" + p.name + "</b><br>" + m.radar.map(function (r, i) { return r[0] + ": " + F(p.value[i], r[1]); }).join("<br>");
+          if (m.parallel) return (p.seriesName ? "<b>" + p.seriesName + "</b><br>" : "") + m.parallel.map(function (r, i) { return r[0] + ": " + F(p.value[i], r[1]); }).join("<br>");
+          if (p.treePathInfo && p.treePathInfo.length > 2) {
+            return p.treePathInfo.slice(1).map(function (x) { return x.name; }).join(" › ") + ": <b>" + F(p.value, m.fmt) + "</b>";
+          }
+          return p.marker + p.name + ": <b>" + F(pick(p), m.fmt) + "</b>" + (m.pct && p.percent != null ? " (" + p.percent + "%)" : "");
+        }
+
+        var el = document.getElementById("chart");
+        var chart = null;
+        function draw() {
+          var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+          var theme = resoTheme(dark), T = theme[1];
+          var option = prepare(cfg.option, T, null, null);
+          if (cfg.option._height) el.style.height = cfg.option._height + "px";
+          var legend = option.legend && option.legend.show !== false;
+          // A value axis's name sits above it; start it at the axis so a long name isn't cut off on the left
+          [].concat(option.yAxis || []).forEach(function (a) {
+            if (a.type === "value" && a.name) a.nameTextStyle = Object.assign({ align: "left" }, a.nameTextStyle || {});
+          });
+          if (option.xAxis || option.yAxis) {
+            option.grid = Object.assign({ left: 16, right: 32, top: legend ? 56 : 40, bottom: option.dataZoom ? 64 : 44, containLabel: true }, option.grid || {});
+          }
+          if (option.tooltip) {
+            option.tooltip.confine = true;
+            option.tooltip.formatter = option.tooltip.trigger === "axis" ? axisTip : itemTip;
+          }
+          option.toolbox = { right: 12, top: 4, feature: { saveAsImage: { title: "Save as image", name: cfg.title, backgroundColor: T.bg } }, iconStyle: { borderColor: T.muted } };
+          option.backgroundColor = "transparent";
+          option.animationDuration = 500;
+          if (chart) chart.dispose();
+          chart = echarts.init(el, theme[0], { renderer: "canvas" });
+          chart.setOption(option);
+        }
+        draw();
+        window.addEventListener("resize", function () { chart.resize(); });
+        if (window.matchMedia) {
+          var mq = window.matchMedia("(prefers-color-scheme: dark)");
+          (mq.addEventListener ? mq.addEventListener.bind(mq, "change") : mq.addListener.bind(mq))(draw);
+        }
+
+        var table = document.getElementById("data");
+        var tr = document.createElement("tr");
+        cfg.table.head.forEach(function (h) { var th = document.createElement("th"); th.textContent = h; tr.appendChild(th); });
+        table.appendChild(tr);
+        cfg.table.rows.forEach(function (r) {
+          var row = document.createElement("tr");
+          r.forEach(function (c, i) {
+            var td = document.createElement("td");
+            var k = cfg.table.kinds[i];
+            td.textContent = k === "text" || typeof c !== "number" ? (c == null ? "—" : String(c)) : F(c, k);
+            row.appendChild(td);
+          });
           table.appendChild(row);
         });
       })();

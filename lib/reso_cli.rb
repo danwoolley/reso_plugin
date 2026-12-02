@@ -25,7 +25,9 @@ require_relative "reso_cli/mls_report"
 require_relative "reso_cli/mls_filters"
 require_relative "reso_cli/debug"
 require_relative "reso_cli/chart"
+require_relative "reso_cli/chart_theme"
 require_relative "reso_cli/chart_page"
+require_relative "reso_cli/data_chart"
 require_relative "reso_cli/stats"
 
 module ResoCli
@@ -1620,6 +1622,8 @@ module ResoCli
     # Fetches every matching record, but only the chart's fields ($select), draws the chart into a
     # page for the browser, and prints a summary without any listing data.
     def cmd_chart(args)
+      return cmd_chart_data(args) if args.include?("--data")
+
       take = lambda do |flag|
         i = args.index(flag)
         return nil unless i
@@ -1692,6 +1696,77 @@ module ResoCli
       result[:notes] = notes if notes.any?
       result[:saved] = path
       result[:opened] = open_page && open_in_browser(path)
+      puts JSON.pretty_generate(result)
+    end
+
+    # reso-plugin chart --data FILE.csv|.json [--type NAME] [--x COL] [--y COL,COL] [--series COL]
+    #   [--value COL] [--source COL --target COL] [--bins N] [--title TEXT] [--subtitle TEXT]
+    #   [--note TEXT] [--tiles FILE.json] [--output FILE.html] [--no-open]
+    # Charts a table of numbers already worked out. Asks no MLS server; prints only a summary.
+    def cmd_chart_data(args)
+      take = lambda do |flag|
+        i = args.index(flag)
+        return nil unless i
+
+        _, value = args.slice!(i, 2)
+        abort "Missing value for #{flag}" if value.nil? || value.start_with?("--")
+        value
+      end
+      file = take.("--data")
+      opts = %w[type x y series value source target bins].to_h { |k| [k.to_sym, take.("--#{k}")] }
+      title = take.("--title")
+      subtitle = take.("--subtitle")
+      note = take.("--note")
+      tiles_file = take.("--tiles")
+      output = take.("--output")
+      open_page = ENV["RESO_CLI_NO_OPEN"].to_s.empty?
+      open_page = false if args.delete("--no-open")
+      unless args.empty?
+        listing = %w[--eq --ne --gt --ge --lt --le --filter --select --expand --orderby --top --skip --all --max
+                     --include-protected --agg --by --limit --mls]
+        bad = args.select { |a| a.start_with?("--") }
+        if (hits = bad & listing).any? || bad.empty?
+          abort "#{(hits.any? ? hits : [args.first]).join(', ')} #{hits.size > 1 ? "don't" : "doesn't"} apply with --data: " \
+                "the table is charted as it is, and no MLS is searched. Filter or group the numbers when making the table " \
+                "(e.g. with reso-plugin stats --output FILE.csv), or chart listings without --data."
+        end
+        abort "Unknown option for chart --data: #{bad.join(', ')}. Run 'reso-plugin help' for usage."
+      end
+
+      path = ResoCli.user_path(file)
+      table, spec, built, tiles = begin
+        t = DataChart.load(path)
+        sp = DataChart.spec(t, **opts)
+        [t, sp, DataChart.build(t, sp), tiles_file && DataChart.tiles(ResoCli.user_path(tiles_file))]
+      rescue ArgumentError => e
+        abort "#{e.message}. Usage: reso-plugin chart --data FILE.csv|.json [--type NAME] [--x COL] [--y COL[,COL]] [--series COL] " \
+              "[--value COL] [--title TEXT] [--note TEXT]"
+      end
+
+      title ||= DataChart.default_title(spec)
+      subtitle ||= "From #{File.basename(path)}"
+      safe = ->(str) { str.to_s.gsub(/[^\w.-]/, "_") }
+      stamp = Time.now.strftime("%Y%m%d-%H%M%S")
+      out = ResoCli.user_path(output || File.join(CACHE_DIR, "charts", "chart-data-#{safe.(title.downcase)[0, 60]}-#{stamp}.html"))
+      FileUtils.mkdir_p(File.dirname(out))
+      File.write(out, ChartPage.data_html(built, spec, title: title, subtitle: subtitle, source: File.basename(path),
+                                                       rows: table[:rows].size, note: note, tiles: tiles))
+
+      used = {}
+      %i[x y source target series value].each { |k| used[k] = spec[k] if spec[k] }
+      used[:y] = spec[:ys] if spec[:ys]&.any?
+      used[:levels] = spec[:levels] if spec[:levels]
+      result = { chart: spec[:type], title: title, data: path, rows: table[:rows].size, columns: used }
+      variant = spec[:variant].select { |_, v| v }.keys
+      result[:variant] = variant.join(", ") if variant.any?
+      if spec[:why]
+        result[:type_chosen] = spec[:type]
+        result[:why] = spec[:why]
+      end
+      result[:points] = built[:points]
+      result[:notes] = built[:notes] if built[:notes].any?
+      result[:saved] = out
+      result[:opened] = open_page && open_in_browser(out)
       puts JSON.pretty_generate(result)
     end
 
@@ -2128,6 +2203,16 @@ module ResoCli
                                         [--type line|bar|scatter|pie|box|histogram] [--agg count|sum|avg|median|min|max]
                                         [--by day|week|month|quarter|year] [--series FIELD] [--bins 20] [--limit 25]
                                         [--title TEXT] [--max 10000] [--output FILE.html] [--no-open]
+          chart --data FILE.csv|.json   Chart a table of numbers already worked out (e.g. from stats --output), without
+                                        asking the MLS; prints only a summary. With no --type, picks one from the
+                                        table's shape and says why. --type takes ECharts gallery names: line, bar,
+                                        stacked-bar, horizontal-bar, area, stacked-area, pie, donut, rose, scatter,
+                                        strip (dot plot), boxplot, histogram, heatmap, calendar, funnel, treemap,
+                                        sunburst, graph (network), sankey, radar, gauge, parallel, themeRiver,
+                                        candlestick, waterfall
+                                        [--x COL] [--y COL[,COL]] [--series COL] [--value COL] [--source COL --target COL]
+                                        [--bins 20] [--title TEXT] [--subtitle TEXT] [--note TEXT] [--tiles FILE.json]
+                                        [--output FILE.html] [--no-open]
           compare-report --mls A --mls B (SEARCH FILTERS | --ids ID,... | --ids-file FILE)
                                         Compare many listings and write a Markdown report
                                         [--output FILE.md] [--max N] [--save-data DIR]

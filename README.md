@@ -277,6 +277,7 @@ Type `/plugin`, open **Installed**, choose **reso_plugin** and uninstall it (or 
 | `hooks/session-start` | When a session starts, installs the Ruby gems if they're missing (into the plugin's data folder, which survives updates) and points `reso-plugin` at them. |
 | `hooks/guard` | Before each file or shell tool call, blocks reading the MLS config folders (the plugin's and reso_cli's) and the pages built for your browser. reso_cli used project permission rules for this; a plugin can't ship those, so a hook does the job. |
 | `vendor/echarts/` | [Apache ECharts](https://echarts.apache.org) 6.1.0 (Apache License 2.0), which draws the charts. It's written into each chart page, so charts open offline. |
+| `vendor/fonts/figtree/` | [Figtree](https://github.com/erikdkennedy/figtree) (SIL Open Font License 1.1), the charts' headline font. It's written into each chart page too, so charts look the same on every system and never load a font from the internet. |
 | `lib/`, `libexec/` | reso_cli's code. RESO Web API access comes from the [reso_transport](https://github.com/danwoolley/reso_transport) gem, which reso_cli uses too. |
 
 
@@ -386,6 +387,18 @@ reso-plugin chart --eq "City=Costa Mesa" --eq StandardStatus=Closed --ge CloseDa
   --x CloseDate --y ClosePrice --agg median --by month --series PropertySubType
 reso-plugin chart --eq City=Irvine --eq StandardStatus=Active --type histogram --x ListPrice --bins 25
 reso-plugin chart --eq StandardStatus=Active --type bar --x City --limit 15 --output ~/Desktop/by-city.html
+```
+
+#### Charts of numbers already worked out
+
+When Claude has already worked out a small table of numbers (agents grouped by how many sales they closed each year, new listings per weekday or per day, each agent's sold price as a share of the original list price), it saves the table to a CSV or JSON file and charts that with `chart --data`, using the same built-in ECharts. Nothing is fetched from the MLS, and the table's values don't need to pass through Claude.
+
+Claude picks the chart that fits the table and says which and why (for example, a **calendar heatmap** for a year of daily counts). To choose the style yourself, browse the [ECharts examples gallery](https://echarts.apache.org/examples/en/index.html) and just name the one you want ("make it a sunburst"). Supported: line, bar (grouped, stacked, horizontal), area, pie, donut, rose, scatter, dot (strip) plot, box plot, histogram, heatmap, calendar heatmap, funnel, treemap, sunburst, network graph, sankey, radar, gauge, parallel coordinates, theme river, candlestick and waterfall. Money columns get `$`, the chart follows light or dark mode, and an optional footnote and headline numbers can go with it.
+
+```bash
+reso-plugin chart --data cohorts.csv --x Cohort --y 2023,2024,2025 --title "Agents by closed sales per year"
+reso-plugin chart --data daily-new.csv --type calendar --x Date --y NewListings
+reso-plugin chart --data agent-ratios.csv --type "dot plot" --x Agent --y SaleToOriginalList --note "Closed sales, 2025"
 ```
 
 ### Comparable sales (comps)
@@ -578,6 +591,7 @@ The cache never holds credentials, and `reso-plugin resources` and `fields` can 
   - `reso-plugin details LISTING_ID` -- open a full listing details page: photos, key facts, map and every field (`--output FILE.html`, `--no-open`)
   - `reso-plugin stats [RESOURCE] [filters] [--value FIELD] [--by FIELD[:PERIOD]]` -- summary numbers for every matching record (count, median, avg, min, max, sum, percentiles), grouped by a field or a date period (`--series`, `--agg`, `--limit`, `--max`, `--output FILE.csv`)
   - `reso-plugin chart [RESOURCE] [filters] --x FIELD [--y FIELD]` -- chart every matching record in a page for the browser, fetching only the chart's fields (`--type line|bar|scatter|pie|box|histogram`, `--agg`, `--by`, `--series`, `--bins`, `--limit`, `--title`, `--max`, `--output`, `--no-open`)
+  - `reso-plugin chart --data FILE.csv|.json` -- chart a table of numbers already worked out, without asking the MLS (`--type` any of the supported ECharts gallery names, or picked from the table's shape; `--x`, `--y COL,COL`, `--series`, `--value`, `--source`, `--target`, `--bins`, `--title`, `--subtitle`, `--note`, `--tiles FILE.json`, `--output`, `--no-open`)
   - `reso-plugin comps LISTING_ID` -- comparable recent sales with a value range, map and table, linked to each listing's details page (`--months`, `--radius`, `--max`, `--output`, `--no-open`, `--no-details`)
   - `reso-plugin compare LISTING_ID --mls A --mls B` -- compare one listing between two MLS connections, field by field
   - `reso-plugin compare-report --mls A --mls B (filters | --ids … | --ids-file FILE)` -- compare many listings and write a Markdown report (`--output`, `--max`, `--save-data`)
