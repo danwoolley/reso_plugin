@@ -277,6 +277,7 @@ Type `/plugin`, open **Installed**, choose **reso_plugin** and uninstall it (or 
 | `hooks/session-start` | When a session starts, installs the Ruby gems if they're missing (into the plugin's data folder, which survives updates) and points `reso-plugin` at them. |
 | `hooks/guard` | Before each file or shell tool call, blocks reading the MLS config folders (the plugin's and reso_cli's) and the pages built for your browser. reso_cli used project permission rules for this; a plugin can't ship those, so a hook does the job. |
 | `vendor/echarts/` | [Apache ECharts](https://echarts.apache.org) 6.1.0 (Apache License 2.0), which draws the charts. It's written into each chart page, so charts open offline. |
+| `vendor/fonts/figtree/` | [Figtree](https://github.com/erikdkennedy/figtree) (SIL Open Font License 1.1), the charts' headline font. It's written into each chart page too, so charts look the same on every system and never load a font from the internet. |
 | `lib/`, `libexec/` | reso_cli's code. RESO Web API access comes from the [reso_transport](https://github.com/danwoolley/reso_transport) gem, which reso_cli uses too. |
 
 

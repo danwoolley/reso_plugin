@@ -8,8 +8,10 @@ module ResoCli
   # Change a colour here and every chart, and the page around it, follows.
   module ChartTheme
     FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif".freeze
-    # Headings and headline numbers: a book serif every system has, so pages stay offline
-    TITLE_FONT = "Charter, 'Bitstream Charter', 'Iowan Old Style', 'Palatino Linotype', Georgia, serif".freeze
+    # Headings and headline numbers: Figtree (SIL Open Font License), embedded in each page so it
+    # looks the same on every system and works offline; see vendor/fonts/figtree
+    TITLE_FONT = "Figtree, 'Avenir Next', 'Segoe UI', sans-serif".freeze
+    TITLE_FONT_PATH = File.join(APP_ROOT, "vendor", "fonts", "figtree", "Figtree-SemiBold-latin.woff2")
 
     # "Ink & Saffron": a warm, editorial look. Cream paper and warm ink in light mode, warm
     # charcoal in dark; navy, brick, teal and saffron lead the series colours.
@@ -39,8 +41,16 @@ module ResoCli
     # The page's CSS colour variables, matching the chart
     def css
       vars = ->(t) { %i[bg fg muted line panel].map { |k| "--#{k}: #{t[k]};" }.join(" ") }
-      ":root { color-scheme: light dark; --title-font: #{TITLE_FONT}; #{vars.(LIGHT)} }\n" \
+      font_face +
+        ":root { color-scheme: light dark; --title-font: #{TITLE_FONT}; #{vars.(LIGHT)} }\n" \
         "@media (prefers-color-scheme: dark) { :root { #{vars.(DARK)} } }\n"
+    end
+
+    # The headline font, written into the page as data (about 12 KB)
+    def font_face
+      data = [File.binread(TITLE_FONT_PATH)].pack("m0")
+      "@font-face { font-family: Figtree; font-style: normal; font-weight: 600; font-display: swap; " \
+        "src: url(data:font/woff2;base64,#{data}) format(\"woff2\"); }\n"
     end
 
     # Defines resoTheme(dark) in the page: registers the ECharts theme for the current mode and

@@ -24,6 +24,9 @@ class ChartThemeTest < Minitest::Test
       assert_includes html, T::LIGHT[:palette].first
       assert_includes html, T::DARK[:palette].first
       assert_includes html, "--line: #{T::LIGHT[:line]};", "the page's CSS matches the chart"
+      assert_match(/@font-face \{ font-family: Figtree; [^}]*src: url\(data:font\/woff2;base64,[A-Za-z0-9+\/=]{1000,}\)/, html,
+                   "the headline font is written into the page")
+      refute_match(/fonts\.(googleapis|gstatic)\.com/, html, "no font is loaded from the internet")
     end
     refute_includes listing, 'echarts.init(el, dark ? "dark"', "not ECharts' built-in dark theme"
   end
