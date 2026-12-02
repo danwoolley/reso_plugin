@@ -515,7 +515,7 @@ Type `/reso-plugin:debug on`, or ask Claude to "turn debug on", to see exactly w
 
 ---
 
-**🔧 Debug · MLS-A** · 2 requests · 610 ms on the network · 635 ms total · output 15 B ≈ 4 tokens (estimate)
+**🔧 Debug · MLS-A** · 2 requests · 610 ms on the network · 635 ms total
 
 | # | Request | Status | Time | Records | Size |
 |---|---|---|---|---|---|
@@ -527,7 +527,7 @@ Type `/reso-plugin:debug on`, or ask Claude to "turn debug on", to see exactly w
 
 ---
 
-Each request shows what it was (sign-in, metadata, query, count, photos, next page), its HTTP status (✅ success, ⚠️ busy and retried, ❌ error), the round trip in milliseconds, the records returned and the total matching when the server reports it, fields per record, whether more pages are available, and the response size. Below the table is each URL sent, with its percent-encoding undone so the filters are readable. Rate-limit headers, when the MLS sends them, appear under their URL. The summary line estimates how many tokens the command's printed output adds to Claude's context, at about 3.5 characters per token. Response bodies are never shown, and credentials in URLs are replaced with REDACTED. Debug mode is off by default and stays on until you turn it off with `/reso-plugin:debug off`.
+Each request shows what it was (sign-in, metadata, query, count, photos, next page), its HTTP status (✅ success, ⚠️ busy and retried, ❌ error), the round trip in milliseconds, the records returned and the total matching when the server reports it, fields per record, whether more pages are available, and the response size. Below the table is each URL sent, with its percent-encoding undone so the filters are readable. Rate-limit headers, when the MLS sends them, appear under their URL. Response bodies are never shown, and credentials in URLs are replaced with REDACTED. Debug mode is off by default and stays on until you turn it off with `/reso-plugin:debug off`.
 
 ### Keeping listing content out of the AI conversation
 

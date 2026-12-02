@@ -152,7 +152,7 @@ reso-plugin stats --eq City=Irvine --eq StandardStatus=Closed --ge CloseDate=202
 - **`--agg`:** a comma-separated list of `count`, `median`, `avg`, `min`, `max`, `sum` and percentiles such as `p10`, `p25`, `p75`, `p90`. With `--value`, the default is `count,median,avg,min,max`.
 - **`--by FIELD`** groups by a field's values (largest groups first, at most `--limit`, 25 by default). **`--by DATEFIELD:PERIOD`** groups a date field by `day`, `week`, `month`, `quarter` or `year`, in date order.
 - **`--series FIELD`** splits each `--by` group again, e.g. `--series PropertySubType` for condos vs houses.
-- **`--output FILE.csv`** (or `.json`) also saves the table, e.g. when the user wants it in a spreadsheet.
+- **`--output FILE.csv`** (or `.json`) saves the whole table, every row, e.g. when the user wants it in a spreadsheet. It then prints only a summary (`columns`, `rows_saved` and the `saved` path), not the rows. Printed tables stop at 400 rows, so use `--output` for long tables (e.g. one row per agent).
 - For a **single total** with no other numbers, `reso-plugin count` is cheaper: it downloads no records.
 
 The output lists the `columns` and one entry per row in `rows`, plus `records` (how many matched) and `counted` (how many had the value). Present the rows as a table, mention any `notes` (left-out records, the `--max` limit, groups not shown), and say "median" rather than "average" when that's what you used. When the user wants to see the trend rather than read numbers, offer a `chart` with the same options.
@@ -179,7 +179,7 @@ reso-plugin chart --eq City=Irvine --eq StandardStatus=Closed --type box --x Pro
 - **`--series FIELD`:** one line or set of bars (or scatter colour) per value of FIELD, e.g. `PropertySubType` to compare condos and houses. At most 8 series are shown.
 - **`--limit N`:** how many categories a bar, box or pie chart shows (25 by default; the largest are kept, and a pie folds the rest into "Other").
 - **`--title`:** give a short, specific title in plain words. Without it, one is made from the field names.
-- **For a sold-price trend**, filter on closed sales (`StandardStatus=Closed`) and a `CloseDate` range, and chart `ClosePrice` by `CloseDate`. For active listings, use `ListPrice`.
+- **For a sold-price trend**, filter on closed sales (`StandardStatus=Closed`, leaving out leases as described under **Important Notes**) and a `CloseDate` range, and chart `ClosePrice` by `CloseDate`. For active listings, use `ListPrice`.
 
 The command prints only a summary: the chart type, fields, how many records matched and were charted, how many points were drawn, any `notes` (e.g. records without a value, groups left out, or the `--max` limit), and the page's path. Tell the user what the chart shows and mention the notes. You can't see the numbers, so don't describe trends or values; if they want numbers in the conversation, run `count` or a small `search` with `--select`. Like the other pages, don't open it (`opened: false` means give them the path), and don't publish it.
 
@@ -225,7 +225,7 @@ The user can turn on debug mode with `/reso-plugin:debug on` or by asking ("turn
 ```markdown
 ---
 
-**🔧 Debug · CRMLS** · 1 request · 412 ms on the network · 530 ms total · output 5.2 KB ≈ 1,520 tokens (estimate)
+**🔧 Debug · CRMLS** · 1 request · 412 ms on the network · 530 ms total
 
 | # | Request | Status | Time | Records | Size |
 |---|---|---|---|---|---|
@@ -239,11 +239,11 @@ The user can turn on debug mode with `/reso-plugin:debug on` or by asking ("turn
 - **Show every report.** After your answer, paste each command's report into your reply exactly as printed, from the first `---` to the last, as plain Markdown so it renders. Never put it inside a code block. One report per command, in the order they ran. Don't summarize, reformat, shorten or merge them, and don't leave any out, including reports from commands whose output you only used to work out the answer.
 - **Keep stderr visible.** Never send stderr to `/dev/null` while debug mode may be on, or the report is lost.
 - **It holds no listing content.** The report has URLs, timings, counts and sizes only, so showing it never reveals protected fields. Credentials in URLs are already replaced with REDACTED.
-- **The token figure is an estimate** of the size of what the command printed (about 3.5 characters per token). It isn't the full cost of the turn, which you can't measure.
 - If no report appears, the command didn't contact the server (for example, `reso-plugin` or `use`), or debug mode is off.
 
 ## Important Notes
 
+- **Closed leases aren't sales.** A rental that's been leased is also `StandardStatus=Closed`, and its `ClosePrice` is the monthly rent. For any question about sales (sold prices, sales volume, agent production, "sold listings"), add `--ne PropertyType=ResidentialLease --ne PropertyType=CommercialLease` (check the feed's values with `fields`/metadata if those are rejected), and say so in your answer. Only include leases when the user asks about rentals.
 - **Stale metadata:** if a field or resource the user expects is missing (e.g. `Property X not found`, or `fields` doesn't list it), the cached metadata may be out of date. Run `reso-plugin refresh` to re-download it, then retry.
 - **Busy servers:** `reso-plugin` retries throttled (HTTP 429) or briefly unavailable (502/503/504) requests on its own, and prints "retrying..." on stderr. You don't need to retry yourself. If it still fails after its retries, tell the user the server is busy and suggest trying again later.
 - **Auth errors** (`Access denied`, 401/403): suggest `/reso-plugin:use` to check the MLSs (the token may have expired) and `/reso-plugin:setup` to replace the credentials.

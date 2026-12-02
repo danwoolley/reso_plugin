@@ -116,10 +116,7 @@ module ResoCli
     def run(args)
       command = args.shift
       debug = debug_on? && command != "debug"
-      if debug
-        Debug.reset!
-        Debug.count_stdout!
-      end
+      Debug.reset! if debug
 
       case command
       when "resources" then cmd_resources(args)
@@ -1756,18 +1753,27 @@ module ResoCli
       result = { mls: active_mls_name, resource: resource_name, records: table[:records], counted: table[:used] }
       result[:value] = spec[:value] if spec[:value]
       result[:columns] = table[:columns]
-      result[:rows] = Stats.as_hashes(table)
-      result[:notes] = notes if notes.any?
+      # A saved table keeps every row, and only a summary is printed; a printed one is capped
       if output
         path = ResoCli.user_path(output)
         FileUtils.mkdir_p(File.dirname(path))
         if File.extname(path).casecmp?(".csv")
           File.write(path, CSV.generate { |csv| ([table[:columns]] + table[:rows]).each { |row| csv << row } })
         else
-          File.write(path, JSON.pretty_generate(result) + "\n")
+          saved = result.merge(rows: Stats.as_hashes(table))
+          saved[:notes] = notes if notes.any?
+          File.write(path, JSON.pretty_generate(saved) + "\n")
         end
+        result[:rows_saved] = table[:rows].size
         result[:saved] = path
+      else
+        if table[:rows].size > Stats::MAX_ROWS
+          notes << "Showing the first #{Stats::MAX_ROWS} of #{table[:rows].size} rows; save the whole table with --output FILE.csv, or narrow the search."
+          table = table.merge(rows: table[:rows].first(Stats::MAX_ROWS))
+        end
+        result[:rows] = Stats.as_hashes(table)
       end
+      result[:notes] = notes if notes.any?
       puts JSON.pretty_generate(result)
     end
 

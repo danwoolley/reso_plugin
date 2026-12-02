@@ -74,6 +74,13 @@ class StatsTest < Minitest::Test
     assert_match(/3 largest of 30 City groups/, t[:notes].first)
   end
 
+  def test_build_keeps_every_row_past_the_print_cap
+    records = (1..(S::MAX_ROWS + 50)).map { |i| { "ListAgentFullName" => "Agent #{i}" } }
+    t = S.build(records, S.spec(by: "ListAgentFullName", limit: 10_000))
+    assert_equal S::MAX_ROWS + 50, t[:rows].size, "the command caps printed rows, not build"
+    assert_empty t[:notes]
+  end
+
   def test_rounding
     assert_equal 2, S.round(2.0)
     assert_equal 2.33, S.round(7 / 3.0)

@@ -1,5 +1,4 @@
 require "json"
-require "stringio"
 require "uri"
 require "cgi"
 
@@ -7,11 +6,8 @@ module ResoCli
   # Debug mode: records every HTTP request reso_cli sends (sign-in, metadata, queries) and,
   # when the command ends, prints a Markdown report on stderr: each request's URL (readable,
   # with its percent-encoding undone), status, round trip in ms, records returned and response
-  # size, plus an estimate of how many tokens the command's printed output adds to an AI
-  # agent's context. Response bodies are never printed.
+  # size. Response bodies are never printed.
   module Debug
-    # A rough characters-per-token ratio for JSON output; good to about ±25%
-    CHARS_PER_TOKEN = 3.5
     # Query parameters that could carry a credential; shown as REDACTED
     SECRET_PARAMS = /\A(access_token|token|api_key|apikey|key|client_secret|password)\z/i
     # Response headers worth showing: rate limits
@@ -28,18 +24,9 @@ module ResoCli
       def reset!
         @entries = []
         @started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
-        @output = nil
       end
 
       def started = (@started ||= Process.clock_gettime(Process::CLOCK_MONOTONIC))
-
-      # Count everything printed on stdout, without changing where it goes
-      def count_stdout!
-        @output = CountingIO.new($stdout)
-        $stdout = @output
-      end
-
-      def output_bytes = @output ? @output.bytes : 0
 
       # Attach the recorder to an MLS client: its query connection, and its token connection.
       # Requests are tagged with the MLS's name (or its API host when the name isn't known), so a
@@ -95,11 +82,9 @@ module ResoCli
         label = ->(key) { names[key] || key }
         network = entries.sum(&:ms)
         total = ((Process.clock_gettime(Process::CLOCK_MONOTONIC) - started) * 1000).round
-        bytes = output_bytes
         title = ["**🔧 Debug", (label.(keys.first) || active unless several)].compact.join(" · ") + "**"
         summary = [title, "#{entries.size} request#{entries.size == 1 ? '' : 's'}",
-                   "#{commas(network)} ms on the network", "#{commas(total)} ms total",
-                   "output #{size(bytes)} ≈ #{commas((bytes / CHARS_PER_TOKEN).round)} tokens (estimate)"].join(" · ")
+                   "#{commas(network)} ms on the network", "#{commas(total)} ms total"].join(" · ")
 
         head = ["#", (several ? "MLS" : nil), "Request", "Status", "Time", "Records", "Size"].compact
         rows = entries.each_with_index.map do |e, i|
@@ -216,38 +201,6 @@ module ResoCli
       def interesting_headers(headers)
         (headers || {}).select { |k, _| k.to_s.match?(Debug::INTERESTING_HEADERS) }.to_h
       end
-    end
-
-    # Passes writes through to the real stdout while counting bytes
-    class CountingIO
-      attr_reader :bytes
-
-      def initialize(io)
-        @io = io
-        @bytes = 0
-      end
-
-      def write(*parts)
-        parts.each { |p| @bytes += p.to_s.bytesize }
-        @io.write(*parts)
-      end
-
-      def <<(part)
-        write(part)
-        self
-      end
-
-      def print(*parts) = write(*parts.map(&:to_s))
-
-      def puts(*parts)
-        buffer = StringIO.new
-        buffer.puts(*parts)
-        write(buffer.string)
-        nil
-      end
-
-      def method_missing(name, ...) = @io.public_send(name, ...)
-      def respond_to_missing?(name, include_private = false) = @io.respond_to?(name, include_private)
     end
   end
 end

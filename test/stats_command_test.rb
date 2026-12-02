@@ -104,6 +104,17 @@ class StatsCommandTest < Minitest::Test
     assert(data_paths.any? { |p| p.include?("$select=ListingKey") }, "with nothing to group, only each listing's key")
   end
 
+  def test_saved_table_prints_only_a_summary
+    add_bearer("A", endpoint: start_server)
+    out = File.join(@tmpdir, "by-city.json")
+    result = cli("stats", "--by", "City", "--output", out)
+    assert result.success?, result.stderr
+    refute result.json.key?("rows"), "rows go to the file, not the conversation"
+    assert_equal 3, result.json["rows_saved"]
+    assert_equal %w[City count], result.json["columns"]
+    assert_equal 3, JSON.parse(File.read(out))["rows"].size
+  end
+
   def test_checks_fields_and_options
     add_bearer("A", endpoint: start_server)
     result = cli("stats", "--value", "ClosPrice")

@@ -74,14 +74,13 @@ class DebugTest < Minitest::Test
     assert result.success?, result.stderr
     box = result.stderr
     refute_includes box, "<!--", "no HTML comment markers"
-    assert_match(/^\*\*🔧 Debug · A\*\* · 2 requests · [\d,]+ ms on the network · [\d,]+ ms total · output [\d.]+ (B|KB) ≈ /, box)
+    assert_match(/^\*\*🔧 Debug · A\*\* · 2 requests · [\d,]+ ms on the network · [\d,]+ ms total$/, box)
     assert_includes box, "| # | Request | Status | Time | Records | Size |"
     assert_match(/^\| 1 \| Metadata \| ✅ 200 \| [\d,]+ ms \|  \| [\d.]+ (B|KB) \|$/, box)
     assert_match(/^\| 2 \| Query \| ✅ 200 \| [\d,]+ ms \| 2 · 2 fields · more pages \| [\d.]+ B \|$/, box)
     assert_includes box, "2. GET `#{base}/odata/Property?$filter=City eq 'Irvine'&$top=2`", "the URL is shown readable"
     assert_includes box, "x-ratelimit-remaining: 4998"
-    approx = (result.stdout.bytesize / 3.5).round
-    assert_includes box, "≈ #{approx.to_s.reverse.scan(/\d{1,3}/).join(',').reverse} tokens (estimate)"
+    refute_includes box, "tokens", "no token estimate"
     refute_includes box, "SECRET", "credentials never appear"
     assert result.json, "stdout stays clean JSON"
 

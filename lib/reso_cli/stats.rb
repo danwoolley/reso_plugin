@@ -11,7 +11,7 @@ module ResoCli
     PERCENTILE = /\Ap([1-9]\d?)\z/
     DEFAULT_WITH_VALUE = %w[count median avg min max].freeze
     DEFAULT_LIMIT = 25
-    # Most rows a table prints, whatever the grouping
+    # Most rows a table prints, whatever the grouping. A table saved with --output keeps every row.
     MAX_ROWS = 400
 
     module_function
@@ -78,11 +78,6 @@ module ResoCli
           [label, s].first(columns_before(spec)) + spec[:aggs].map { |a| statistic(values, a, counting: spec[:value].nil?) }
         end
       end
-      if rows.size > MAX_ROWS
-        notes << "Showing the first #{MAX_ROWS} of #{rows.size} rows; narrow the search or group more coarsely."
-        rows = rows.first(MAX_ROWS)
-      end
-
       { columns: columns(spec), rows: rows, used: used, skipped: records.size - used, records: records.size, notes: notes }
     end
 
