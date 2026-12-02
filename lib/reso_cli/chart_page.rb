@@ -19,9 +19,7 @@ module ResoCli
                   "min" => "Lowest", "max" => "Highest" }.freeze
 
     # The page's look, shared by listing charts and --data charts
-    STYLE = <<~CSS.freeze
-      :root { color-scheme: light dark; --bg: #fff; --fg: #1f2328; --muted: #656d76; --line: #d0d7de; --panel: #f6f8fa; }
-      @media (prefers-color-scheme: dark) { :root { --bg: #0d1117; --fg: #e6edf3; --muted: #8d96a0; --line: #30363d; --panel: #161b22; } }
+    STYLE = (ChartTheme.css + <<~CSS).freeze
       * { box-sizing: border-box; }
       body { margin: 0; font: 15px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background: var(--bg); color: var(--fg); }
       main { max-width: 1200px; margin: 0 auto; padding: 28px 24px 40px; }
@@ -118,6 +116,7 @@ module ResoCli
           </footer>
         </main>
         <script>#{echarts_js}</script>
+        <script>#{ChartTheme.js}</script>
         <script>
         #{CHART_SCRIPT.sub('__CONFIG__', json)}
         </script>
@@ -147,9 +146,13 @@ module ResoCli
       (function () {
         var cfg = __CONFIG__;
         var d = cfg.data;
-        var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        var mq = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)");
+        var dark = !!(mq && mq.matches);
+        var theme = resoTheme(dark), T = theme[1];
         var el = document.getElementById("chart");
-        var chart = echarts.init(el, dark ? "dark" : null, { renderer: "canvas" });
+        var chart = echarts.init(el, theme[0], { renderer: "canvas" });
+        // Redraw in the other theme when the system switches between light and dark
+        if (mq) (mq.addEventListener ? mq.addEventListener.bind(mq, "change") : mq.addListener.bind(mq))(function () { location.reload(); });
 
         var num = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
         var money = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
@@ -160,9 +163,8 @@ module ResoCli
 
         var base = {
           backgroundColor: "transparent",
-          textStyle: { fontFamily: "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" },
           grid: { left: 24, right: 32, top: 48, bottom: 56, containLabel: true },
-          toolbox: { right: 16, feature: { saveAsImage: { title: "Save as image", name: cfg.title } } },
+          toolbox: { right: 16, feature: { saveAsImage: { title: "Save as image", name: cfg.title, backgroundColor: T.bg } }, iconStyle: { borderColor: T.muted } },
           animationDuration: 600
         };
         var option, rows = [], head = [];
@@ -191,8 +193,8 @@ module ResoCli
           option = Object.assign(base, {
             tooltip: { trigger: "item", formatter: function (p) { return p.name + ": " + fmt(p.value, cfg.money.y) + " (" + p.percent + "%)"; } },
             legend: { type: "scroll", orient: "vertical", left: 16, top: 48, bottom: 16 },
-            series: [{ type: "pie", radius: ["38%", "70%"], center: ["60%", "55%"], itemStyle: { borderRadius: 6, borderColor: dark ? "#0d1117" : "#fff", borderWidth: 2 },
-                       label: { formatter: "{b}: {d}%" },
+            series: [{ type: "pie", radius: ["38%", "70%"], center: ["60%", "55%"], itemStyle: { borderRadius: 6, borderColor: T.bg, borderWidth: 2 },
+                       label: { formatter: "{b}: {d}%", color: T.fg, textBorderWidth: 0 }, labelLine: { lineStyle: { color: T.axis } },
                        data: d.slices.map(function (s) { return { name: String(s[0]), value: s[1] }; }) }]
           });
           head = [cfg.x, cfg.yLabel];
@@ -244,7 +246,7 @@ module ResoCli
             } },
             xAxis: { type: "category", data: d.labels, name: cfg.x, nameLocation: "middle", nameGap: 34, axisLabel: { hideOverlap: true } },
             yAxis: { type: "value", name: cfg.y, scale: true, axisLabel: { formatter: axisFmt(cfg.money.y) } },
-            series: [{ type: "boxplot", data: d.boxes, boxWidth: [12, 56], itemStyle: { color: "rgba(84, 112, 198, 0.22)", borderColor: "#5470c6", borderWidth: 1.5 } }]
+            series: [{ type: "boxplot", data: d.boxes, boxWidth: [12, 56], itemStyle: { color: T.palette[0] + "38", borderColor: T.palette[0], borderWidth: 1.5 } }]
           });
           head = [cfg.x, "Listings"].concat(names);
           rows = d.labels.map(function (l, i) {
@@ -314,6 +316,7 @@ module ResoCli
           </footer>
         </main>
         <script>#{echarts_js}</script>
+        <script>#{ChartTheme.js}</script>
         <script>
         #{DATA_SCRIPT.sub('__CONFIG__', json)}
         </script>
@@ -328,16 +331,6 @@ module ResoCli
       (function () {
         var cfg = __CONFIG__;
         var meta = cfg.meta || [];
-        // Light and dark are each tuned: dark steps every hue up in lightness rather than inverting
-        var TOKENS = {
-          light: { bg: "#ffffff", fg: "#1f2328", muted: "#656d76", grid: "#eaedf0", axis: "#c9d1d9", panel: "#f6f8fa", empty: "#f1f3f5",
-                   palette: ["#2f6fde", "#e8743b", "#1a9e74", "#8f5cd0", "#d14d7a", "#1597a8", "#b8900f", "#6b7480"],
-                   seq: ["#e4edfb", "#a8c5f2", "#5d92e6", "#2f6fde", "#1b448c"] },
-          dark:  { bg: "#0d1117", fg: "#e6edf3", muted: "#8d96a0", grid: "#21262d", axis: "#3a424c", panel: "#161b22", empty: "#161b22",
-                   palette: ["#6ea4f7", "#f5995f", "#3ccc98", "#b48cf0", "#ef7fa4", "#40c2d4", "#e2be4a", "#a3acb7"],
-                   seq: ["#14253f", "#1f4479", "#3570c8", "#6ea4f7", "#c4dbfd"] }
-        };
-        var FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
 
         var num = new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 });
         var num3 = new Intl.NumberFormat("en-US", { maximumFractionDigits: 3 });
@@ -451,21 +444,7 @@ module ResoCli
         var chart = null;
         function draw() {
           var dark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-          var T = dark ? TOKENS.dark : TOKENS.light;
-          var axisStyle = {
-            axisLine: { lineStyle: { color: T.axis } }, axisTick: { lineStyle: { color: T.axis } },
-            axisLabel: { color: T.muted }, nameTextStyle: { color: T.muted }, splitLine: { lineStyle: { color: T.grid } }
-          };
-          echarts.registerTheme(dark ? "reso-dark" : "reso-light", {
-            color: T.palette, backgroundColor: "transparent", textStyle: { fontFamily: FONT, color: T.fg },
-            legend: { textStyle: { color: T.fg }, pageTextStyle: { color: T.muted } },
-            tooltip: { backgroundColor: T.panel, borderColor: T.axis, textStyle: { color: T.fg } },
-            categoryAxis: Object.assign({}, axisStyle, { splitLine: { show: false } }),
-            valueAxis: Object.assign({}, axisStyle, { axisLine: { show: false }, axisTick: { show: false } }),
-            timeAxis: Object.assign({}, axisStyle, { splitLine: { show: false } }),
-            dataZoom: { textStyle: { color: T.muted }, borderColor: T.axis, fillerColor: T.grid },
-            line: { symbol: "circle" }
-          });
+          var theme = resoTheme(dark), T = theme[1];
           var option = prepare(cfg.option, T, null, null);
           if (cfg.option._height) el.style.height = cfg.option._height + "px";
           var legend = option.legend && option.legend.show !== false;
@@ -480,7 +459,7 @@ module ResoCli
           option.backgroundColor = "transparent";
           option.animationDuration = 500;
           if (chart) chart.dispose();
-          chart = echarts.init(el, dark ? "reso-dark" : "reso-light", { renderer: "canvas" });
+          chart = echarts.init(el, theme[0], { renderer: "canvas" });
           chart.setOption(option);
         }
         draw();
