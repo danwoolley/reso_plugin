@@ -167,6 +167,8 @@ class DebugTest < Minitest::Test
     assert_equal "metadata", d.kind_for("get", "https://x/odata/$metadata")
     assert_equal "count", d.kind_for("get", "https://x/odata/Property?%24count=true&%24top=1")
     assert_equal "next page", d.kind_for("get", "https://x/odata/Property?%24skip=200&%24top=200")
+    assert_equal "next page", d.kind_for("get", "https://x/v2/odata/Property/skiptoken/ewogIA==/?%24orderby=ListingKey%20asc&%24top=200"),
+                 "CDL's skip token is in the path"
     assert_equal "photos", d.kind_for("get", "https://x/odata/Media?%24filter=x")
     assert_equal "query", d.kind_for("get", "https://x/odata/Property?%24top=5")
   end

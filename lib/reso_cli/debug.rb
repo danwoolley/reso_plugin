@@ -48,7 +48,8 @@ module ResoCli
         params = URI.decode_www_form(uri.query.to_s).to_h
         if uri.path.end_with?("$metadata") then "metadata"
         elsif params["$count"] == "true" && %w[0 1].include?(params["$top"]) then "count"
-        elsif params.key?("$skiptoken") || params.key?("$skip") && params["$skip"].to_i.positive? then "next page"
+        elsif params.key?("$skiptoken") || params.key?("$skip") && params["$skip"].to_i.positive? ||
+              uri.path.match?(%r{/skiptoken/}i) then "next page" # CDL puts its skip token in the path
         elsif uri.path.match?(%r{/Media/?\z}) then "photos"
         elsif method == "get" && params.empty? && uri.path.match?(%r{/odata/?\z}i) then "service check"
         else "query"
