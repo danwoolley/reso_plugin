@@ -303,7 +303,7 @@ show me the photos of that listing
 show me pictures of 85 Sedgewick in Irvine
 ```
 
-Claude opens a slideshow of every photo, in order, in your browser. The page has the address, price, beds/baths and MLS number at the top, previous/next arrows (the arrow keys work too) and a strip of thumbnails. The page is saved on your computer (under `~/.cache/reso_plugin/photos/`) and isn't published anywhere.
+Claude opens a slideshow of every photo, in order, in your browser. The page has the address, price, beds/baths and MLS number at the top, previous/next arrows (the arrow keys and swiping work too) and a strip of thumbnails. When the agent wrote a caption for a photo, it's shown just below it; not every MLS feed carries captions. The page is saved on your computer (under `~/.cache/reso_plugin/photos/`) and isn't published anywhere.
 
 Some MLSs issue photo links that expire after about an hour. If the photos stop loading, ask again and Claude rebuilds the page with fresh links.
 
