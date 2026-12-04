@@ -85,7 +85,7 @@ module ResoCli
                  font-size: 32px; width: 52px; height: 72px; cursor: pointer; border-radius: 6px; }
           .nav:hover { background: rgba(0,0,0,.8); }
           #prev { left: 12px; } #next { right: 12px; }
-          .caption { margin: 0 auto; padding: 10px 20px 0; max-width: 900px; text-align: center; color: #f2f2f2; font-size: 15px; line-height: 1.45; }
+          .caption { margin: 0 auto; padding: 10px 0 0; max-width: calc(100% - 40px); text-align: left; color: #f2f2f2; font-size: 15px; line-height: 1.45; }
           .caption[hidden] { display: none; }
           .info { text-align: center; padding: 8px 20px; color: #ccc; font-size: 13px; min-height: 2.2em; }
           .thumbs { display: flex; gap: 6px; overflow-x: auto; padding: 8px 12px 14px; background: #0b0b0b; }
@@ -128,6 +128,10 @@ module ResoCli
             t.onclick = () => show(k);
             thumbs.appendChild(t);
           });
+          // Line the caption up with the photo's left edge: give it the photo's width
+          function fitCaption() { if (photo.offsetWidth) caption.style.width = photo.offsetWidth + "px"; }
+          photo.addEventListener("load", fitCaption);
+          window.addEventListener("resize", fitCaption);
           document.getElementById("prev").onclick = () => show(i - 1);
           document.getElementById("next").onclick = () => show(i + 1);
           document.addEventListener("keydown", e => { if (e.key === "ArrowLeft") show(i - 1); if (e.key === "ArrowRight") show(i + 1); });

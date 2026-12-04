@@ -71,6 +71,8 @@ class SlideshowTest < Minitest::Test
     with = ResoCli::Slideshow.html(LISTING, [{ "url" => "https://x/a.jpg", "caption" => "Pool & spa" }])
     assert_match(%r{</main>\s*<p class="caption" id="caption">Pool &amp; spa</p>}, with)
     assert_includes with, "caption.hidden = !photos[i].caption"
+    assert_includes with, "text-align: left"
+    assert_includes with, 'caption.style.width = photo.offsetWidth + "px"'
 
     without = ResoCli::Slideshow.html(LISTING, [{ "url" => "https://x/a.jpg", "caption" => "" }])
     assert_includes without, '<p class="caption" id="caption" hidden></p>'

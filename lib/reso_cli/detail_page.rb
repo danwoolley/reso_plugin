@@ -423,9 +423,10 @@ module ResoCli
       footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
       .lightbox { position: fixed; inset: 0; background: rgba(10,12,14,.94); z-index: 2000; display: flex; align-items: center; justify-content: center; }
       .lightbox[hidden] { display: none; }
-      .lb-figure { margin: 0; display: flex; flex-direction: column; align-items: center; max-width: 92vw; }
+      .lb-figure { margin: 0; display: flex; flex-direction: column; align-items: stretch; max-width: 92vw; }
       .lightbox img { max-width: 92vw; max-height: 84vh; object-fit: contain; }
-      .lb-caption { margin-top: 10px; max-width: 820px; padding: 0 16px; text-align: center; color: #f2f2f2; font-size: 15px; line-height: 1.45; }
+      .lb-caption { margin-top: 10px; width: 0; min-width: 100%; text-align: left; color: #f2f2f2; font-size: 15px; line-height: 1.45; }
+      /* width 0 + min-width 100%: the caption wraps at the photo's width and starts at its left edge */
       .lb-caption[hidden] { display: none; }
       .lightbox img:has(+ .lb-caption:not([hidden])) { max-height: 76vh; }
       .lb-nav, .lb-close { position: absolute; background: rgba(255,255,255,.12); color: #fff; border: 0; cursor: pointer; border-radius: 8px; }

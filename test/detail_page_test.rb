@@ -98,6 +98,7 @@ class DetailPageTest < Minitest::Test
     html = page
     assert_includes html, '<figure class="lb-figure"><img id="lb-img" alt=""><figcaption id="lb-caption" class="lb-caption" hidden></figcaption></figure>'
     assert_includes html, "cap.hidden = !PHOTOS[i].caption"
+    assert_includes html, ".lb-caption { margin-top: 10px; width: 0; min-width: 100%; text-align: left;"
     assert_includes html, "touchend"
   end
 
