@@ -4,6 +4,15 @@ What's new in each version of the MLS plugin. `/mls:update` shows the sections n
 version you had. Each release bumps `version` in `.claude-plugin/plugin.json`, which is how
 Claude Code notices an update.
 
+## 2.3.1
+
+* Photo captions: when the agent wrote a caption for a photo (such as "Panoramic golf views" or
+  "Virtual staged"), the photo slideshow and the details page's full-screen viewer show it just
+  below the photo, and it changes with the photo whether you use the arrows, the thumbnails, the
+  arrow keys or a swipe. Photos without a caption show nothing extra. Some MLS feeds don't carry
+  captions, so their pages look the same as before.
+* You can now swipe between photos on a touch screen.
+
 ## 2.3.0
 
 * New: charts of numbers Claude has already worked out. Agent cohorts, new listings per weekday or

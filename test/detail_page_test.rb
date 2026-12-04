@@ -94,6 +94,13 @@ class DetailPageTest < Minitest::Test
     assert_includes html, "Welcome home."
   end
 
+  def test_lightbox_shows_the_caption_below_the_photo
+    html = page
+    assert_includes html, '<figure class="lb-figure"><img id="lb-img" alt=""><figcaption id="lb-caption" class="lb-caption" hidden></figcaption></figure>'
+    assert_includes html, "cap.hidden = !PHOTOS[i].caption"
+    assert_includes html, "touchend"
+  end
+
   def test_every_field_appears_below_the_fold_except_media
     html = page
     LISTING.each_key do |field|

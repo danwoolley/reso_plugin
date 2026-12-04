@@ -324,7 +324,7 @@ module ResoCli
         <div id="lightbox" class="lightbox" hidden>
           <button class="lb-close" aria-label="Close">&times;</button>
           <button class="lb-nav lb-prev" aria-label="Previous photo">&#8249;</button>
-          <img id="lb-img" alt="">
+          <figure class="lb-figure"><img id="lb-img" alt=""><figcaption id="lb-caption" class="lb-caption" hidden></figcaption></figure>
           <button class="lb-nav lb-next" aria-label="Next photo">&#8250;</button>
           <div id="lb-info" class="lb-info"></div>
         </div>
@@ -423,7 +423,11 @@ module ResoCli
       footer { margin-top: 32px; padding-top: 16px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
       .lightbox { position: fixed; inset: 0; background: rgba(10,12,14,.94); z-index: 2000; display: flex; align-items: center; justify-content: center; }
       .lightbox[hidden] { display: none; }
+      .lb-figure { margin: 0; display: flex; flex-direction: column; align-items: center; max-width: 92vw; }
       .lightbox img { max-width: 92vw; max-height: 84vh; object-fit: contain; }
+      .lb-caption { margin-top: 10px; max-width: 820px; padding: 0 16px; text-align: center; color: #f2f2f2; font-size: 15px; line-height: 1.45; }
+      .lb-caption[hidden] { display: none; }
+      .lightbox img:has(+ .lb-caption:not([hidden])) { max-height: 76vh; }
       .lb-nav, .lb-close { position: absolute; background: rgba(255,255,255,.12); color: #fff; border: 0; cursor: pointer; border-radius: 8px; }
       .lb-nav { top: 50%; transform: translateY(-50%); font-size: 34px; width: 54px; height: 74px; } .lb-prev { left: 16px; } .lb-next { right: 16px; }
       .lb-close { top: 14px; right: 16px; font-size: 30px; width: 46px; height: 46px; }
@@ -438,13 +442,15 @@ module ResoCli
     JS = <<~'JS'.freeze
       (function () {
         // Lightbox slideshow
-        const lb = document.getElementById("lightbox"), img = document.getElementById("lb-img"), info = document.getElementById("lb-info");
+        const lb = document.getElementById("lightbox"), img = document.getElementById("lb-img"), cap = document.getElementById("lb-caption"), info = document.getElementById("lb-info");
         let i = 0;
         function show(n) {
           if (!PHOTOS.length) return;
           i = (n + PHOTOS.length) % PHOTOS.length;
           img.src = PHOTOS[i].url;
-          info.textContent = (i + 1) + " / " + PHOTOS.length + (PHOTOS[i].caption ? " · " + PHOTOS[i].caption : "");
+          cap.textContent = PHOTOS[i].caption || "";
+          cap.hidden = !PHOTOS[i].caption;
+          info.textContent = (i + 1) + " / " + PHOTOS.length;
         }
         function open(n) { lb.hidden = false; show(n); }
         document.querySelectorAll(".gallery [data-index]").forEach(el => el.addEventListener("click", () => open(+el.dataset.index)));
@@ -452,6 +458,14 @@ module ResoCli
         lb.querySelector(".lb-prev").onclick = () => show(i - 1);
         lb.querySelector(".lb-next").onclick = () => show(i + 1);
         lb.addEventListener("click", e => { if (e.target === lb) lb.hidden = true; });
+        // Swipe left/right in the lightbox
+        let x0 = null;
+        lb.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
+        lb.addEventListener("touchend", e => {
+          if (x0 === null) return;
+          const dx = e.changedTouches[0].clientX - x0; x0 = null;
+          if (Math.abs(dx) > 40) show(dx < 0 ? i + 1 : i - 1);
+        });
         document.addEventListener("keydown", e => {
           if (lb.hidden) return;
           if (e.key === "Escape") lb.hidden = true;
