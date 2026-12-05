@@ -2,7 +2,15 @@ require "did_you_mean"
 
 module ResoCli
   # A standing filter that can't be used (bad field or value, rejected by the MLS, matches nothing)
-  FilterError = Class.new(StandardError)
+  # (`rejection` is the MLS's own error text when the live feed refused it)
+  class FilterError < StandardError
+    attr_reader :rejection
+
+    def initialize(message = nil, rejection: nil)
+      super(message)
+      @rejection = rejection
+    end
+  end
 
   # Standing filters saved with an MLS connection (its "filters" list), e.g.
   # "OriginatingSystemName eq 'CRMLS'" to narrow a nationwide feed to one MLS.
