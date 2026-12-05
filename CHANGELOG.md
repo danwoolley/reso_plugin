@@ -4,6 +4,16 @@ What's new in each version of the MLS plugin. `/mls:update` shows the sections n
 version you had. Each release bumps `version` in `.claude-plugin/plugin.json`, which is how
 Claude Code notices an update.
 
+## 2.3.2
+
+* Standing filters work on MLS Grid and other feeds that reject any query without a filter.
+  `filter add` (and `add --filter`) used to start by counting every listing, which MLS Grid
+  refuses (`Invalid OriginatingSystemName`), so a good `OriginatingSystemName` filter was turned
+  down. Now that count is reported as unavailable and the new filter is still checked against the
+  live feed. A filter the MLS rejects names the filters actually sent.
+* `filter test` handles these feeds too, and `filter values` samples them with the saved filters.
+  With none saved yet, it says the feed needs an `OriginatingSystemName` filter first.
+
 ## 2.3.1
 
 * Photo captions: when the agent wrote a caption for a photo (such as "Panoramic golf views" or

@@ -55,12 +55,12 @@ All of these take `--mls NAME`; without it they work on the active MLS.
 - **Show**: `reso-plugin filter list`. The numbers it shows are what `remove` takes.
 - **Add**: `reso-plugin filter add "<EXPR>"`. Before saving, it checks the filter:
   1. against the metadata: every field must exist (it fixes field-name case, and suggests close names for typos), and an enum value must be one of the field's values (a display name like `'Active Under Contract'` is changed to the value the MLS expects);
-  2. against the live feed: it counts Property listings without filters, with the current ones, and with the new one. A filter the MLS rejects, or one that matches no listings, isn't saved.
+  2. against the live feed: it counts Property listings without filters, with the current ones, and with the new one. A filter the MLS rejects, or one that matches no listings, isn't saved. Some feeds (MLS Grid) reject any query without a filter: there `all` is null and `all_unavailable` says why, and the new filter is still checked; just say the feed doesn't report an unfiltered total.
 
   Tell the user what changed (`changed_from`, `notes`), the listing counts (e.g. "6,457,150 listings in the feed, 1,974,243 with this filter"), and which resources it applies to (`applies_to`).
 - **Help choosing a value**: if the user doesn't know the exact value (e.g. how the feed spells their MLS's name), run `reso-plugin filter values <FIELD>` first. It shows an enum's allowed values and the values found in a sample of listings (`--sample N`, default 1000). A sample of a nationwide feed may show only one or two sources, so a value missing from it can still exist; say so.
 - **Remove**: `reso-plugin filter remove <NUMBER>` (or the exact expression). **Remove all**: `reso-plugin filter clear`. Confirm with the user before clearing more than one.
-- **Re-check**: `reso-plugin filter test` re-runs every saved filter against the live feed, one at a time and all together, and exits non-zero if any fails.
+- **Re-check**: `reso-plugin filter test` re-runs every saved filter against the live feed, one at a time and all together, and exits non-zero if any fails. On a feed that needs a filter on every query, a filter that can't be counted on its own but works with the others is marked ok with a `note`.
 
 Build the expression from the user's plain request; don't ask them to write OData. Combine conditions on different fields as separate filters (they're ANDed). Use one filter with `or` for "this or that" on the same field, e.g. `OriginatingSystemName eq 'CRMLS' or OriginatingSystemName eq 'SANDICOR'`.
 
@@ -68,4 +68,5 @@ Build the expression from the user's plain request; don't ask them to write ODat
 - `has no field named X. Did you mean …?`: offer the suggestion.
 - `isn't a value of X`: offer the suggestion, or show the choices from `filter values`.
 - `The MLS rejected the filter: HTTP 403 …`: the MLS refused this value for these credentials. On aggregated feeds like CDL, `unauthorised OSN provided in filter` means the account isn't licensed for that source MLS's data; the user needs to ask the data provider to grant access. Don't retry with `--force`.
+- `requires an OriginatingSystemName filter on every query`: the feed (MLS Grid) rejects queries without one. Add the `OriginatingSystemName eq '<name>'` filter first (ask the user, or their MLS Grid docs, for the system name, e.g. `realtrac` for Realtracs), then the others. `filter values` can't sample such a feed until that filter is saved.
 - `matches no listings`: the value is probably spelled differently; the error lists values seen in a sample. `--force` saves it anyway, but only use it if the user insists.

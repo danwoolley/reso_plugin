@@ -167,7 +167,7 @@ An MLS can carry **standing filters** that are added to every query sent to it. 
 On MLS-B, only show listings from MLS-A
 ```
 
-Claude turns that into `OriginatingSystemName eq 'MLS-A'` and runs `reso-plugin filter add`. Before the filter is saved, it's checked against the MLS's metadata (field names, and enum values) and the live feed (the MLS must accept it, and it must match some listings), and you see how many listings it leaves. You can add several; they're ANDed together.
+Claude turns that into `OriginatingSystemName eq 'MLS-A'` and runs `reso-plugin filter add`. Before the filter is saved, it's checked against the MLS's metadata (field names, and enum values) and the live feed (the MLS must accept it, and it must match some listings), and you see how many listings it leaves. You can add several; they're ANDed together. Feeds that reject any query without a filter, such as MLS Grid (which needs `OriginatingSystemName` on every request), work too: the unfiltered total is reported as unavailable and the new filter is still checked.
 
 
 ## Updating

@@ -690,11 +690,27 @@ module ResoCli
       end
     end
 
-    # Property listing counts without filters, with the current ones, and with the new one added
+    # Property listing counts without filters, with the current ones, and with the new one added.
+    # Some feeds (MLS Grid) reject any query without a filter; there the unfiltered count is
+    # reported as unavailable and the new filter is still checked with the current ones.
     def live_filter_counts(resource, existing, expr, force: false)
-      counts = { all: live_count(resource, []) }
+      counts = {}
+      unfiltered_error = nil
+      begin
+        counts[:all] = live_count(resource, [])
+      rescue FilterError => e
+        unfiltered_error = e.rejection
+        counts[:all] = nil
+        counts[:all_unavailable] = "The MLS rejects queries without a filter (#{unfiltered_error})"
+      end
       counts[:with_current_filters] = live_count(resource, existing) if existing.any?
-      counts[:with_new_filter] = live_count(resource, existing + [expr])
+      begin
+        counts[:with_new_filter] = live_count(resource, existing + [expr])
+      rescue FilterError => e
+        raise e unless unfiltered_error
+
+        raise FilterError.new("#{e.message}\n#{requires_filter_note(unfiltered_error)}", rejection: e.rejection)
+      end
       if counts[:with_new_filter].zero?
         message = "#{expr} matches no listings#{existing.any? ? ' together with the current filters' : ''}."
         hint = value_hint(resource, expr)
@@ -717,9 +733,23 @@ module ResoCli
         resource.query.limit(1).results.any? ? nil : 0
       end
     rescue ResoTransport::RequestError => e
-      raise FilterError, "The MLS rejected the filter: #{server_error_text(e)}\n" \
-                         "Filters sent: #{filters.join(' and ')}\n" \
-                         "Check the field names and values with 'reso-plugin filter values FIELD'."
+      error = server_error_text(e)
+      raise FilterError.new("The MLS rejected the filter: #{error}\n" \
+                            "Filters sent: #{filters.any? ? filters.join(' and ') : 'none (a count of every listing)'}\n" \
+                            "Check the field names and values with 'reso-plugin filter values FIELD'.",
+                            rejection: error)
+    end
+
+    # What to say when the MLS also rejected a query with no filters at all
+    def requires_filter_note(error)
+      if error.to_s.match?(/OriginatingSystemName/i) || config[:endpoint].to_s.include?("mlsgrid.com")
+        "This feed requires an OriginatingSystemName filter on every query (MLS Grid feeds do). " \
+          "Add that filter first, e.g. reso-plugin filter add \"OriginatingSystemName eq 'name'\" " \
+          "using your MLS's own system name in place of 'name'."
+      else
+        "The MLS also rejected a query with no filters, so it may require a particular filter on every query. " \
+          "Add that one first."
+      end
     end
 
     # Run the block with these standing filters in place of the MLS's own
@@ -761,11 +791,25 @@ module ResoCli
       nil
     end
 
-    # Tally a field's values over up to `sample` records, ignoring the standing filters
-    def sampled_values(resource, field, sample)
-      records = with_standing_filters([]) do
-        query = resource.query.select(field).limit([sample, 200].min)
-        fetch_results(query, all: true, max: sample)[:records]
+    # Tally a field's values over up to `sample` records, ignoring the standing filters. A feed
+    # that rejects unfiltered queries (MLS Grid) is sampled with its standing filters instead;
+    # with none saved, it raises FilterError saying which filter the feed needs.
+    def sampled_values(resource, field, sample, used: nil)
+      sample_with = lambda do |filters|
+        with_standing_filters(filters) do
+          query = resource.query.select(field).limit([sample, 200].min)
+          fetch_results(query, all: true, max: sample)[:records]
+        end
+      end
+      records = begin
+        sample_with.call([])
+      rescue ResoTransport::RequestError => e
+        standing = client.default_filters&.filters || []
+        error = server_error_text(e)
+        raise FilterError, "The MLS rejected a sample of listings with no filters: #{error}\n#{requires_filter_note(error)}" if standing.empty?
+
+        used&.concat(standing)
+        sample_with.call(standing)
       end
       records.flat_map { |r| Array(r[field] || r[field.to_sym]) }.compact.map(&:to_s).tally.sort_by { |v, n| [-n, v] }
     end
@@ -782,11 +826,16 @@ module ResoCli
         out = { mls: name, field: property.name, type: property.data_type }
         members = property.enum&.members || []
         out[:allowed_values] = members.map { |m| m.annotation || m.name } if members.any?
-        values = sampled_values(resource, property.name, sample)
+        used = []
+        values = sampled_values(resource, property.name, sample, used: used)
         out[:sampled_listings] = values.sum { |_, n| n } if values.any?
         out[:values_in_sample] = values.first(50).to_h
         out[:note] = "Counts come from a sample of up to #{sample} listings (raise it with --sample N), " \
                      "not the whole feed; a value missing here may still exist."
+        if used.any?
+          out[:sampled_with_filters] = used
+          out[:note] += " The MLS rejects queries without a filter, so the sample uses the standing filters."
+        end
         out
       end
     end
@@ -798,27 +847,41 @@ module ResoCli
 
       with_mls(name) do
         resource = resolve_resource("Property")
-        results = filters.map do |f|
-          errors = MlsFilters.check(resource, f).errors
-          next({ filter: f, ok: false, error: errors.join(" ") }) if errors.any?
-
-          n = live_count(resource, [f])
-          { filter: f, ok: n != 0, listings: n }
+        all_error = nil
+        all = begin
+          live_count(resource, [])
         rescue FilterError => e
-          { filter: f, ok: false, error: e.message }
+          all_error = e.rejection
+          nil
         end
         combined = begin
           live_count(resource, filters)
         rescue FilterError => e
           e.message
         end
-        all = begin
-          live_count(resource, [])
-        rescue FilterError
-          nil
+        combined_ok = combined != 0 && !combined.is_a?(String)
+        results = filters.map do |f|
+          errors = MlsFilters.check(resource, f).errors
+          next({ filter: f, ok: false, error: errors.join(" ") }) if errors.any?
+
+          begin
+            n = live_count(resource, [f])
+            { filter: f, ok: n != 0, listings: n }
+          rescue FilterError => e
+            # A feed that rejects unfiltered queries may need another of the filters alongside this
+            # one; if they all work together, this one is fine
+            raise unless all_error && combined_ok && filters.size > 1
+
+            { filter: f, ok: true, listings: nil,
+              note: "Not counted on its own: the MLS needs another of the filters with it. It works with them all together." }
+          end
+        rescue FilterError => e
+          { filter: f, ok: false, error: e.message }
         end
-        ok = results.all? { |r| r[:ok] } && combined != 0 && !combined.is_a?(String)
-        { mls: name, ok: ok, all_listings: all, with_all_filters: combined, filters: results }
+        ok = results.all? { |r| r[:ok] } && combined_ok
+        report = { mls: name, ok: ok, all_listings: all }
+        report[:all_listings_unavailable] = "The MLS rejects queries without a filter (#{all_error})" if all_error
+        report.merge(with_all_filters: combined, filters: results)
       end.tap { |report| exit_after_print(report) unless report[:ok] }
     end
 
