@@ -38,4 +38,19 @@ class ProtectedTest < Minitest::Test
     assert options[:include_protected]
     refute ResoCli.send(:parse_query_options, ["Property", "--top", "1"])[:include_protected]
   end
+
+  def test_without_protected_drops_nested_fields_and_names_their_paths
+    records = [{
+      "ListingId" => "A1",
+      "RawMlsFields" => { "City" => "Irvine", "PublicRemarks" => "Lovely home", "Notes" => nil },
+      "Pairs" => [{ "Key" => "City", "Value" => "Irvine" }, { "Key" => "PrivateRemarks", "Value" => "Call first" }, nil],
+      "Tags" => %w[a b]
+    }]
+    cleaned, omitted = ResoCli.without_protected(records)
+
+    assert_equal [{ "ListingId" => "A1", "RawMlsFields" => { "City" => "Irvine", "Notes" => nil },
+                    "Pairs" => [{ "Key" => "City", "Value" => "Irvine" }, nil], "Tags" => %w[a b] }], cleaned
+    assert_equal %w[Pairs.PrivateRemarks RawMlsFields.PublicRemarks], omitted
+    assert_equal "Lovely home", records.first["RawMlsFields"]["PublicRemarks"], "the original records are not modified"
+  end
 end

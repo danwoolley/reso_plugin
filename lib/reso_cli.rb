@@ -9,6 +9,7 @@ require "digest"
 require "optparse"
 require "csv"
 require "time"
+require_relative "reso_cli/transport_fixes"
 require_relative "reso_cli/environment"
 require_relative "reso_cli/doctor"
 require_relative "reso_cli/feedback"
@@ -50,17 +51,43 @@ module ResoCli
     PROTECTED_FIELD.match?(name.to_s)
   end
 
-  # Drop protected fields from records; returns [records, sorted names of the fields dropped]
+  # Drop protected fields from records; returns [records, sorted names of the fields dropped].
+  # Fields nested in an object or a list of objects are dropped too (CDL's RawMlsProperty keeps
+  # the MLS's own record in RawMlsFields), and named by their path, e.g. RawMlsFields.PublicRemarks.
+  # So are {"Key": ..., "Value": ...} pairs whose Key is a protected field.
   def self.without_protected(records)
     omitted = []
-    cleaned = records.map do |record|
-      record.reject do |key, _|
-        next false unless protected_field?(key)
-        omitted << key.to_s
-        true
-      end
-    end
+    cleaned = records.map { |record| strip_protected(record, nil, omitted) }
     [cleaned, omitted.uniq.sort]
+  end
+
+  def self.strip_protected(value, path, omitted)
+    case value
+    when Hash
+      pair_key = value["Key"] || value[:Key]
+      if pair_key && protected_field?(pair_key) && (value.key?("Value") || value.key?(:Value))
+        omitted << [path, pair_key].compact.join(".")
+        return nil
+      end
+
+      value.each_with_object({}) do |(key, v), kept|
+        name = [path, key].compact.join(".")
+        if protected_field?(key)
+          omitted << name
+        else
+          kept[key] = strip_protected(v, name, omitted)
+        end
+      end
+    when Array
+      value.each_with_object([]) do |v, kept|
+        before = omitted.size
+        stripped = strip_protected(v, path, omitted)
+        # A key/value pair that was dropped whole leaves nothing behind
+        kept << stripped unless stripped.nil? && omitted.size > before
+      end
+    else
+      value
+    end
   end
   CONFIG_HEADER      = <<~YAML
     # MLS plugin connections. Contains credentials: don't commit or share this file.

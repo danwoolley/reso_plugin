@@ -4,6 +4,16 @@ What's new in each version of the MLS plugin. `/mls:update` shows the sections n
 version you had. Each release bumps `version` in `.claude-plugin/plugin.json`, which is how
 Claude Code notices an update.
 
+## 2.3.3
+
+* `search RawMlsProperty` works on Connect Data Labs feeds. Its `RawMlsFields` field (the MLS's
+  own record, field by field) failed with `undefined method 'split' for an instance of Hash`,
+  because CDL's metadata calls it a list of key/value pairs but the feed sends one object. Such a
+  field is now kept as sent: printed and saved to JSON as is, and written to CSV as JSON in its cell.
+* Remarks and virtual tours nested inside a field like `RawMlsFields` are left out of printed
+  results the same way top-level ones are, and listed as e.g. `RawMlsFields.PublicRemarks` under
+  `protected_fields_omitted`. Files saved with `--output` still keep everything.
+
 ## 2.3.2
 
 * Standing filters work on MLS Grid and other feeds that reject any query without a filter.
