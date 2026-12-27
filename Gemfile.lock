@@ -10,6 +10,8 @@ GIT
 GEM
   remote: https://rubygems.org/
   specs:
+    bootsnap (1.27.1)
+      msgpack (~> 1.5)
     connection_pool (3.0.3)
     csv (3.3.7)
     faraday (2.14.1)
@@ -24,6 +26,7 @@ GEM
     json (2.18.1)
     logger (1.7.0)
     minitest (5.27.0)
+    msgpack (1.8.8)
     net-http (0.9.1)
       uri (>= 0.11.1)
     net-http-persistent (4.0.8)
@@ -37,6 +40,7 @@ PLATFORMS
   ruby
 
 DEPENDENCIES
+  bootsnap
   csv
   minitest (~> 5.0)
   rake

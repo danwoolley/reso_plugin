@@ -4,6 +4,7 @@ require "json"
 require "yaml"
 require "tmpdir"
 require "rbconfig"
+require "uri" # the tests' tiny local MLS servers decode request paths with it
 
 APP_ROOT = File.expand_path("..", __dir__)
 FIXTURES = File.join(__dir__, "fixtures")

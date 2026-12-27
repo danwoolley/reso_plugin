@@ -1,37 +1,32 @@
-require "reso_transport"
 require "json"
 require "yaml"
 require "fileutils"
 require "pathname"
-require "cgi"
 require "tmpdir"
 require "digest"
-require "optparse"
-require "csv"
 require "time"
-require_relative "reso_cli/transport_fixes"
 require_relative "reso_cli/environment"
-require_relative "reso_cli/doctor"
-require_relative "reso_cli/feedback"
-require_relative "reso_cli/postman"
-require_relative "reso_cli/slideshow"
-require_relative "reso_cli/detail_page"
-require_relative "reso_cli/compare"
-require_relative "reso_cli/compare_page"
-require_relative "reso_cli/compare_report"
-require_relative "reso_cli/history"
-require_relative "reso_cli/comps"
-require_relative "reso_cli/comps_page"
-require_relative "reso_cli/mls_report"
-require_relative "reso_cli/mls_filters"
-require_relative "reso_cli/debug"
-require_relative "reso_cli/chart"
-require_relative "reso_cli/chart_theme"
-require_relative "reso_cli/chart_page"
-require_relative "reso_cli/data_chart"
-require_relative "reso_cli/stats"
+
+# Every command loads this file, so it only loads what most commands need. The rest loads the
+# first time a command uses it: the RESO client (reso_transport and Faraday) once a command talks
+# to the MLS, the page and chart modules once a command makes a page or chart, and csv, cgi and
+# optparse where they're used. `help`, `list`, `use` and the like start without any of it.
+#
+# reso_transport, Faraday and the fixes reso_cli makes to reso_transport load together, so
+# whichever is used first brings all three.
+autoload :ResoTransport, File.expand_path("reso_cli/transport", __dir__)
+autoload :Faraday, File.expand_path("reso_cli/transport", __dir__)
 
 module ResoCli
+  {
+    Doctor: "doctor", Feedback: "feedback", Postman: "postman", Slideshow: "slideshow",
+    DetailPage: "detail_page", Compare: "compare", ComparePage: "compare_page",
+    CompareReport: "compare_report", History: "history", Comps: "comps", CompsPage: "comps_page",
+    MlsReport: "mls_report", MlsFilters: "mls_filters", FilterError: "mls_filters", Debug: "debug",
+    Chart: "chart", ChartTheme: "chart_theme", ChartPage: "chart_page", DataChart: "data_chart",
+    Stats: "stats", TransportFixes: "transport"
+  }.each { |name, file| autoload name, File.expand_path("reso_cli/#{file}", __dir__) }
+
   # Retry requests the server rejects as busy/throttled, waiting between attempts
   MAX_RETRIES        = 3
   MAX_RETRY_WAIT     = 60
@@ -114,6 +109,7 @@ module ResoCli
     chrome = chrome_path
     return nil unless chrome
 
+    require "cgi"
     tmp = "#{html_path.sub(/\.html\z/, '')}.print.html"
     File.write(tmp, File.read(html_path).gsub(' loading="lazy"', ""))
     FileUtils.rm_f(pdf_path)
@@ -180,6 +176,10 @@ module ResoCli
       else
         abort "Unknown command: #{command}. Run 'reso-plugin help' for usage."
       end
+    rescue SystemExit
+      # exit and abort pass straight through, as before, without loading reso_transport just to
+      # check the clauses below
+      raise
     rescue ResoTransport::AccessDenied => e
       abort "Error: #{e.message}"
     rescue ResoTransport::RequestError => e
@@ -428,6 +428,7 @@ module ResoCli
     # Add (or replace) an MLS connection and make it active.
     # Credentials come from flags or from a Postman collection; they're never printed.
     def cmd_add(args)
+      require "optparse"
       opts = { scope: "", activate: true, filters: [], check: true, force: false }
       parser = OptionParser.new do |o|
         o.banner = "Usage: reso-plugin add NAME --endpoint URL (--token TOKEN | --token-url URL --client-id ID --client-secret SECRET [--scope SCOPE])\n" \
@@ -1923,6 +1924,7 @@ module ResoCli
         path = ResoCli.user_path(output)
         FileUtils.mkdir_p(File.dirname(path))
         if File.extname(path).casecmp?(".csv")
+          require "csv"
           File.write(path, CSV.generate { |csv| ([table[:columns]] + table[:rows]).each { |row| csv << row } })
         else
           saved = result.merge(rows: Stats.as_hashes(table))
@@ -2165,6 +2167,7 @@ module ResoCli
     # One row per record, one column per field (the union of all records' fields, in first-seen order).
     # Lists and nested objects (e.g. Media) are written as JSON text in their cell.
     def records_to_csv(records)
+      require "csv"
       columns = records.each_with_object([]) { |r, cols| r.each_key { |k| cols << k unless cols.include?(k) } }
       CSV.generate do |csv|
         csv << columns
