@@ -50,7 +50,8 @@ class StartupTest < Minitest::Test
     File.write(not_a_folder, "")
     result = cli("help", env: { "RESO_PLUGIN_DATA" => not_a_folder })
     assert result.success?, result.stderr
-    assert_empty result.stderr
+    # Bundler can print its own warnings on some Rubies (4.0 with Bundler 2.6), so look only for ours
+    refute_match(/bootsnap|error/i, result.stderr)
     assert_match(/Usage: reso-plugin COMMAND/, result.stdout)
   end
 end
