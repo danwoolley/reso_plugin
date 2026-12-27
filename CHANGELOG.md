@@ -4,6 +4,19 @@ What's new in each version of the MLS plugin. `/mls:update` shows the sections n
 version you had. Each release bumps `version` in `.claude-plugin/plugin.json`, which is how
 Claude Code notices an update.
 
+## 2.3.4
+
+* Commands start faster. Each command now loads only the parts of the plugin it uses: `help`,
+  `list`, `use` and other commands that don't contact an MLS skip the RESO client, the page and
+  chart code, and the CSV library. In testing, `reso-plugin help` and `reso-plugin list` went from
+  about 0.6 s to 0.45 s, and loading everything a search needs before its first request went from
+  about 170 ms to 80 ms.
+* New gem: Bootsnap, which caches compiled Ruby code so later runs start faster. Its cache lives
+  in the plugin's data folder (next to its gems), so updates don't wipe it. It caches only code,
+  never your MLS config or tokens. If that folder can't be written, the plugin runs without it, and
+  `RESO_PLUGIN_NO_BOOTSNAP=1` turns it off. The new gem installs by itself the first time the
+  plugin runs after this update.
+
 ## 2.3.3
 
 * `search RawMlsProperty` works on Connect Data Labs feeds. Its `RawMlsFields` field (the MLS's

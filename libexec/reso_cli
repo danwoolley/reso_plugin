@@ -1,4 +1,5 @@
 #!/usr/bin/env ruby
+require_relative "../lib/reso_cli/boot" # Bootsnap first, so it caches everything after it
 require_relative "../lib/reso_cli"
 
 # Arguments come tagged with the shell's locale encoding (binary under LANG=C), so a name or
