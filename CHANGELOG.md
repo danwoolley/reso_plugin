@@ -4,6 +4,14 @@ What's new in each version of the MLS plugin. `/mls:update` shows the sections n
 version you had. Each release bumps `version` in `.claude-plugin/plugin.json`, which is how
 Claude Code notices an update.
 
+## 2.3.5
+
+* Commands start faster again. `reso-plugin` used to ask Bundler to check the plugin's gems before
+  every command, then start Ruby through `bundle exec`. It now checks the gems once and skips the
+  check until the plugin's gem list, your Ruby, or where the gems are kept changes (as after an
+  update that adds a gem), and it starts Ruby with Bundler's setup directly. In testing,
+  `reso-plugin help` and `reso-plugin list` went from about 0.45 s to 0.25 s.
+
 ## 2.3.4
 
 * Commands start faster. Each command now loads only the parts of the plugin it uses: `help`,
